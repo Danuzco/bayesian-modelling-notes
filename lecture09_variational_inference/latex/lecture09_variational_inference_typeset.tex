@@ -164,7 +164,7 @@ With samples $\theta^{(s)} \sim q_\phi(\theta)$, $s = 1, \dots, S$,
 This is the \emph{score-function} (or REINFORCE) estimator used in black-box variational inference (Ranganath et al., 2014). It only needs $\log p(\theta, y)$ to be evaluated, not differentiated, but its variance can be high.
 
 \begin{remark}
-ADVI (automatic differentiation variational inference; Kucukelbir et al., 2017) uses the same mean-field Gaussian family but a different gradient. It first maps constrained parameters to $\R^K$, then writes $\theta = \mu + \sigma \odot \varepsilon$ with $\varepsilon \sim \Normal(0, I)$ (the \emph{reparameterization trick}), so that
+ADVI (automatic differentiation variational inference; Kucukelbir et al., 2017) uses the same mean-field Gaussian family but a different gradient. It first maps constrained parameters to $\R^K$, then writes $\theta = \mu + \sigma \odot \varepsilon$ with $\varepsilon \sim \Normal(0, I)$ (the \emph{reparameterization trick}); here $\odot$ is the entry-wise (Hadamard) product, i.e.\ $\theta_j = \mu_j + \sigma_j\,\varepsilon_j$ for each $j$. Then
 \[
 \nabla_\phi\mathcal{L}(\phi) = \E_{\varepsilon \sim \Normal(0, I)}\bigl[\nabla_\phi\bigl(\log p(\theta(\varepsilon, \phi), y) - \log q_\phi(\theta(\varepsilon, \phi))\bigr)\bigr],
 \]
