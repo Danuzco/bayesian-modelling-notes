@@ -1,0 +1,439 @@
+\input{preamble}
+\title{Lecture 11: Probabilistic Graphical Models}
+\author{}\date{}
+
+\usetikzlibrary{shapes.geometric}
+\tikzset{
+  rv/.style={circle, draw, minimum size=8mm, inner sep=0pt},
+  ev/.style={ellipse, draw, inner sep=3pt},
+  edge/.style={-{Stealth[length=2mm]}},
+  lab/.style={font=\small}
+}
+\newcommand{\pa}{\operatorname{pa}}
+\newcommand{\nb}{\operatorname{ne}}
+\newcommand{\MB}{\operatorname{MB}}
+\newcommand{\indep}{\perp\!\!\!\perp}
+\newcommand{\nindep}{\not\!\perp\!\!\!\perp}
+
+\begin{document}
+\maketitle
+
+In the previous lecture we studied hierarchical models and saw that they can be represented in a graphical way. Those are examples of \emph{probabilistic graphical models}.
+
+%=====================================================
+\section{Probabilistic graphical models (PGMs)}
+One of the purposes of PGMs is to ease probabilistic modelling. Modelling means coming up with a joint probability distribution that describes the process that produces the data (there might be quantities that are not known).
+
+In PGMs two wonderful tools are combined:
+\begin{enumerate}[label=(\roman*)]
+\item A graph: encodes the structure of the model.
+\item A probability distribution: encodes the uncertainty, or our ignorance, about the process we are modelling.
+\end{enumerate}
+PGMs mainly exploit the conditional independences present in our joint distribution. Thus, we can obtain compact, tractable models for many complex systems.
+
+There are two main types of PGMs:
+\begin{enumerate}[label=(\roman*)]
+\item Bayesian networks (directed acyclic graphs, DAGs).
+\item Markov random fields (undirected graphs).
+\end{enumerate}
+
+%=====================================================
+\section{The chain rule}
+Let us consider a distribution of $n$ variables, $p(x_1, \dots, x_n)$, also written $p(x_{1:n})$. One can write
+\[
+p(x_1, \dots, x_n) = p(x_{1:n}) = p(x_{1:n-1}, x_n).
+\]
+By the definition of conditional probability we have
+\[
+p(x_{1:n}) = p(x_n \given x_{1:n-1})\,p(x_{1:n-1}),
+\]
+then
+\begin{align*}
+p(x_{1:n-1}) &= p(x_{n-1} \given x_{1:n-2})\,p(x_{1:n-2}),\\
+&\ \,\vdots\\
+p(x_{1:2}) &= p(x_2 \given x_1)\,p(x_1).
+\end{align*}
+
+\begin{example}
+For $n = 3$ we have
+\[
+p(x_{1:3}) = p(x_3 \given x_1, x_2)\,p(x_2 \given x_1)\,p(x_1),
+\]
+which can be written as
+\[
+p(x_1, x_2, x_3) = p(x_1)\new{\prod_{k=2}^{3}p(x_k \given x_{1:k-1})},
+\qquad
+\prod_{k=2}^{3}p(x_k \given x_{1:k-1}) = p(x_2 \given x_1)\,p(x_3 \given x_1, x_2).
+\]
+\end{example}
+
+For $n$ variables,
+\begin{equation}\label{eq:chain}
+p(x_1, \dots, x_n) = \prod_{k=1}^{n}p(x_k \given x_{1:k-1}),
+\end{equation}
+where $x_{1:0} = \emptyset$, and thus $p(x_1 \given x_{1:0}) = p(x_1)$.
+
+%=====================================================
+\section{Bayesian networks (directed graphical models)}
+This type of PGM encodes a joint probability distribution in a directed acyclic graph (DAG).
+
+A graph is a tuple $G = (V, E)$, where $V$ is the set of nodes and $E$ the set of edges. Each node $v_k \in V$ corresponds to a random variable $x_k$, and each node is associated with a conditional probability distribution $p(x_k \given \pa(x_k))$, where $\pa(x_k)$ are the parents of $x_k$: the nodes with an arrow pointing to $x_k$.
+
+\begin{example}\leavevmode
+\begin{center}
+\begin{tikzpicture}
+  \node[rv] (x1) at (0,0) {$x_1$};
+  \node[rv] (x2) at (2.4,0) {$x_2$};
+  \node[rv] (x3) at (1.2,-1.5) {$x_3$};
+  \node[rv] (x4) at (1.2,-3) {$x_4$};
+  \draw[edge] (x1) -- (x3); \draw[edge] (x2) -- (x3); \draw[edge] (x3) -- (x4);
+  \node[lab, left=1mm of x1] {$p(x_1 \given \pa(x_1)) = p(x_1)$};
+  \node[lab, right=1mm of x2] {$p(x_2 \given \pa(x_2)) = p(x_2)$};
+  \node[lab, right=1mm of x3] {$p(x_3 \given \pa(x_3)) = p(x_3 \given x_1, x_2)$};
+  \node[lab, right=1mm of x4] {$p(x_4 \given \pa(x_4)) = p(x_4 \given x_3)$};
+\end{tikzpicture}
+\end{center}
+\end{example}
+
+\begin{definition}[Bayesian network]
+A Bayesian (or belief) network is a distribution of the form\footnote{Barber, \emph{Bayesian Reasoning and Machine Learning}, Definition 3.1.}
+\begin{equation}\label{eq:bn}
+p(x_1, \dots, x_n) = \prod_{k=1}^{n}p(x_k \given \pa(x_k)).
+\end{equation}
+It is represented as a directed acyclic graph, with an arrow pointing from a parent variable to a child variable. The $k$-th node in the graph corresponds to the factor $p(x_k \given \pa(x_k))$.
+\end{definition}
+
+\textbf{Topological order.} Since the graph is acyclic, its nodes can always be numbered in a \emph{topological order}, i.e.
+\[
+\pa(x_k) \subseteq \set{x_1, \dots, x_{k-1}} \quad\text{for every } k.
+\]
+In other words, parents get smaller numbers than their children.
+
+\subsection{The Markov condition}
+\textbf{Markov condition:} a node is independent of its non-descendants given its parents. This is, once you know the parents, the other non-descendants tell you nothing new about the node.
+
+\begin{example}\label{ex:markov}
+Consider the graph\footnote{The graph has the structure of the Student network in Koller and Friedman, \emph{Probabilistic Graphical Models}, Section 3.2.1.}
+\begin{center}
+\begin{tikzpicture}
+  \node[rv] (x1) at (0,0) {$x_1$};
+  \node[rv] (x2) at (2.4,0) {$x_2$};
+  \node[rv] (x3) at (1.2,-1.5) {$x_3$};
+  \node[rv] (x4) at (1.2,-3) {$x_4$};
+  \node[rv] (x5) at (3.6,-1.5) {$x_5$};
+  \draw[edge] (x1) -- (x3); \draw[edge] (x2) -- (x3); \draw[edge] (x3) -- (x4); \draw[edge] (x2) -- (x5);
+\end{tikzpicture}
+\end{center}
+The Markov condition says the following about each node:
+\begin{center}
+\begin{tabular}{clll}
+\toprule
+Node & Parents & Non-descendants & Markov condition\\
+ & & (excluding parents) & \\
+\midrule
+$x_1$ & $\emptyset$ & $\set{x_2, x_5}$ & $x_1 \indep \set{x_2, x_5}$\\
+$x_2$ & $\emptyset$ & $\set{x_1}$ & $x_2 \indep x_1$\\
+$x_3$ & $\set{x_1, x_2}$ & $\set{x_5}$ & $x_3 \indep x_5 \given x_1, x_2$\\
+$x_4$ & $\set{x_3}$ & $\set{x_1, x_2, x_5}$ & $x_4 \indep \set{x_1, x_2, x_5} \given x_3$\\
+$x_5$ & $\set{x_2}$ & $\set{x_1, x_3, x_4}$ & $x_5 \indep \set{x_1, x_3, x_4} \given x_2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{example}
+
+A distribution factorizes as in the definition \eqref{eq:bn} if and only if every node satisfies the Markov condition.
+
+For the example, by the chain rule,
+\begin{align*}
+p(x_1, \dots, x_5) &= \prod_{k=1}^{5}p(x_k \given x_{1:k-1})\\
+&= p(x_1)\,p(x_2 \given x_1)\,p(x_3 \given x_1, x_2)\,p(x_4 \given x_1, x_2, x_3)\,p(x_5 \given x_1, x_2, x_3, x_4)\\
+&= p(x_1)\,\new{p(x_2)}\,p(x_3 \given x_1, x_2)\,\new{p(x_4 \given x_3)}\,\new{p(x_5 \given x_2)}.
+\end{align*}
+
+In general, in a topological order the variables $x_{1:k-1}$ contain the parents of $x_k$ and none of its descendants. So the Markov condition and the topological order imply
+\[
+p(x_1, \dots, x_n) = \prod_{k=1}^{n}p(x_k \given x_{1:k-1}) = \prod_{k=1}^{n}p(x_k \given \new{\pa(x_k)}).
+\]
+
+\begin{remark}
+One might find that the graphical representation does not capture the actual dependencies as numerically encoded in the tables (distributions).
+
+Bayesian networks have two layers, the graph and the tables, and they don't carry the same information. The graph is a list of conditional independence assumptions: \emph{missing edges} mean that certain variables are independent given others, and those statements hold for any tables. \emph{Present edges} say only that variables may be dependent. It's not a promise; the numerical values decide.
+\end{remark}
+
+PGMs are usually used for modelling the joint distribution of a process. The graph encodes assumptions about the process.
+
+%=====================================================
+\section{Primitive structures}
+With three nodes $X$, $Y$ and $Z$, where $Z$ is the middle one, there are three basic structures. Any larger DAG is built from them, and they show how conditional independence is encoded in a graph.\footnote{This section follows Maasch et al., \emph{Probabilistic Graphical Models: A Concise Tutorial}, Section 3.1.}
+
+\subsection{Fork}
+\[
+X \longleftarrow Z \longrightarrow Y \qquad\qquad Z:\ \text{common parent (confounder)}
+\]
+Here $X \nindep Y$ in general. However, $X \indep Y \given Z$; this is, $X$ and $Y$ are \emph{conditionally independent}:
+\[
+p(x, y \given z) = p(x \given z)\,p(y \given z).
+\]
+
+\subsection{Cascade (chain)}
+\[
+X \longrightarrow Z \longrightarrow Y \qquad\text{or}\qquad X \longleftarrow Z \longleftarrow Y \qquad\qquad Z:\ \text{mediator}
+\]
+As in the fork, $X \nindep Y$ in general, this is $p(x, y) \neq p(x)\,p(y)$, and $X \indep Y \given Z$.
+
+To see it, take $X \to Z \to Y$:
+\begin{align*}
+p(x, z, y) &= p(x)\,p(z \given x)\,p(y \given z)\\
+&= \new{p(z)\,p(x \given z)}\,p(y \given z),
+\end{align*}
+since $p(x)\,p(z \given x) = p(x, z) = p(z)\,p(x \given z)$. Then
+\[
+p(x, y \given z) = \frac{p(x, y, z)}{\new{p(z)}} = p(x \given z)\,p(y \given z).
+\]
+Once $Z$ is observed, the statistical dependence (or statistical association) is blocked: it doesn't flow along the graph.
+
+\subsection{V-structure}
+\[
+X \longrightarrow Z \longleftarrow Y \qquad\qquad Z:\ \text{collider}
+\]
+Unlike the previous cases,
+\[
+X \indep Y \qquad\text{and}\qquad X \nindep Y \given Z \ \text{ in general}.
+\]
+This is, there is no statistical association between $X$ and $Y$. Once $Z$, or any descendant of $Z$, is observed, statistical association appears between $X$ and $Y$.
+
+We say that the collider blocks the association path between $X$ and $Y$. Conditioning on $Z$, or any descendant of $Z$, opens the path, establishing statistical association between $X$ and $Y$.
+\begin{center}
+\begin{tikzpicture}
+  \node[rv] (x) at (0,0) {$X$};
+  \node[rv] (y) at (2.4,0) {$Y$};
+  \node[rv] (z) at (1.2,-1.3) {$Z$};
+  \node[rv, dashed] (m) at (1.2,-2.7) {$M$};
+  \draw[edge] (x) -- (z); \draw[edge] (y) -- (z); \draw[edge, dashed] (z) -- (m);
+  \node[lab, right=1mm of m] {descendant of $Z$ (the collider)};
+\end{tikzpicture}
+\end{center}
+
+\begin{example}[Explaining away]
+A burglary ($B$) or an earthquake ($E$) can set off an alarm ($A$).\footnote{A classic example due to Pearl; see Barber, \emph{Bayesian Reasoning and Machine Learning}, Example 3.1.}
+\begin{center}
+\begin{tikzpicture}
+  \node[ev] (b) at (0,0) {Burglary};
+  \node[ev] (e) at (3.4,0) {Earthquake};
+  \node[ev] (a) at (1.7,-1.5) {Alarm};
+  \draw[edge] (b) -- (a); \draw[edge] (e) -- (a);
+\end{tikzpicture}
+\end{center}
+Before observing the alarm,
+\[
+p(B \given E) = p(B):
+\]
+observing an earthquake tells you nothing about the probability of a burglary. Similarly, $p(E \given B) = p(E)$. Thus
+\[
+p(B, E) = p(B)\,p(E).
+\]
+Let us suppose now that the alarm goes off and there is an earthquake. Then
+\[
+p(B \given E, A) < p(B \given A).
+\]
+Since
+\[
+p(B, E \given A) = p(B \given E, A)\,p(E \given A),
+\]
+then
+\[
+p(B, E \given A) \neq p(B \given A)\,p(E \given A).
+\]
+The earthquake \emph{explains away} the alarm.
+\end{example}
+
+%=====================================================
+\section{d-separation}
+The primitive structures are used to identify independence, and dependence, in the graph.
+
+\begin{definition}[d-separation]
+For disjoint sets of nodes $X$, $Y$ and $Z$: $X$ and $Y$ are \emph{d-separated} by $Z$ if every path from a node in $X$ to a node in $Y$ is blocked. A path ignores the direction of the arrows, and it is blocked if at least one of these holds:
+\begin{enumerate}[label=\arabic*)]
+\item it passes through a chain (cascade) or fork whose middle node is in $Z$;
+\item it passes through a collider where neither the collider nor any of its descendants is in $Z$.
+\end{enumerate}
+\end{definition}
+
+If $X$ and $Y$ are d-separated by $Z$, then
+\[
+X \indep Y \given Z.
+\]
+Thus, a collider counts as ``opened'' if it, or any of its descendants, is in $Z$.
+
+If $X$ and $Y$ are not d-separated by $Z$, then they are \emph{d-connected} by $Z$: there is at least one path from $X$ to $Y$ that $Z$ leaves unblocked.
+
+\textbf{What is being blocked?} Statistical dependence (statistical association). Statistical dependence being blocked means that once you know $Z$, learning $X$ tells you nothing new about $Y$.
+
+%=====================================================
+\section{Markov blankets in Bayesian networks}
+\begin{definition}[Markov blanket]
+The Markov blanket of a node $X$ in a Bayesian network, denoted $\MB(X)$, is the set of $X$'s parents, $X$'s children and the other parents of $X$'s children (not including $X$ itself).
+\end{definition}
+
+For any $W \in V \setminus (\set{X} \cup \MB(X))$, $X$ and $W$ are d-separated by $\MB(X)$. Therefore,
+\[
+X \indep W \given \MB(X).
+\]
+\begin{center}
+\begin{tikzpicture}
+  \draw[newterm, thick, fill=newterm!6] plot[smooth cycle, tension=0.7] coordinates {(0.1,0.75) (0.9,0.1) (0.95,-1.6) (0.6,-3.3) (-0.5,-3.4) (-1.5,-2.5) (-2.45,-1.6) (-2.1,-0.7) (-0.8,0)};
+  \node[rv, draw=newterm] (p) at (0,0) {$P$};
+  \node[rv, draw=hwframe, thick] (x) at (0,-1.4) {$X$};
+  \node[rv, draw=newterm] (c) at (0,-2.8) {$C$};
+  \node[rv, draw=newterm] (s) at (-1.8,-1.4) {$S$};
+  \node[rv] (w1) at (1.6,1.1) {$W_1$};
+  \node[rv] (w2) at (-1.8,0.6) {$W_2$};
+  \node[rv] (w3) at (-3.2,-2.8) {$W_3$};
+  \node[rv] (w4) at (2.3,-2.2) {$W_4$};
+  \node[rv] (w5) at (0,-4.3) {$W_5$};
+  \draw[edge] (w1) -- (p); \draw[edge] (p) -- (x); \draw[edge] (p) -- (w4);
+  \draw[edge] (w2) -- (s); \draw[edge] (s) -- (w3); \draw[edge] (s) -- (c);
+  \draw[edge] (x) -- (c); \draw[edge] (c) -- (w5);
+  \node[text=newterm] at (1.75,-0.45) {$\MB(X)$};
+\end{tikzpicture}
+\end{center}
+Here $P$ is a parent of $X$, $C$ is a child, and $S$ is the other parent of $C$, so $\MB(X) = \set{P, C, S}$.
+
+%=====================================================
+\section{Markov random fields}
+A Markov random field (MRF) is a probability distribution given by an undirected graph, whose nodes correspond to the variables $x_i$:\footnote{Maasch et al., \emph{Probabilistic Graphical Models: A Concise Tutorial}, Section 3.2.1.}
+\[
+p(x_1, \dots, x_n) = \frac{1}{Z}\prod_{c \in \mathcal{C}}\phi_c(x_c),
+\]
+where $\mathcal{C}$ denotes the set of cliques in the graph and $x_c$ the set of variables in the clique $c$.
+
+\begin{definition}[Clique]
+A clique is a subset of vertices in an undirected graph such that every two distinct vertices are adjacent.
+\end{definition}
+
+\begin{example}[Cliques]\leavevmode
+\begin{center}
+\begin{tikzpicture}[every node/.style={rv}]
+  \begin{scope}
+    \node (a) at (0,0) {$a$}; \node (b) at (1.5,1) {$b$}; \node (c) at (1.5,-1) {$c$};
+    \draw (a) -- (b) -- (c) -- (a);
+  \end{scope}
+  \begin{scope}[xshift=4cm]
+    \node[draw=newterm] (a) at (0,1) {$a$}; \node[draw=newterm] (b) at (0,-1) {$b$};
+    \node (c) at (1.5,0) {$c$};
+    \node[draw=hwframe] (d) at (3,1) {$d$}; \node[draw=hwframe] (e) at (3,-1) {$e$};
+    \draw[newterm] (a) -- (b) -- (c) -- (a);
+    \draw[hwframe] (c) -- (d) -- (e) -- (c);
+  \end{scope}
+  \begin{scope}[xshift=9.5cm]
+    \node[draw=newterm] (a) at (0,1) {$a$}; \node[draw=newterm] (b) at (0,-1) {$b$};
+    \node[draw=newterm] (c) at (2,1) {$c$}; \node[draw=newterm] (d) at (2,-1) {$d$};
+    \node[draw=hwframe] (e) at (3.6,0) {$e$};
+    \draw[newterm] (a) -- (b) -- (c) -- (a) -- (d) -- (b); \draw[newterm] (c) -- (d);
+    \draw[hwframe] (c) -- (e) -- (d);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+The largest cliques are, from left to right: $\set{a, b, c}$; $\set{a, b, c}$ and $\set{c, d, e}$; $\set{a, b, c, d}$ and $\set{c, d, e}$.
+\end{example}
+
+$Z$ is called the \emph{partition function}, but it is a normalization constant. Notice that
+\[
+p(x_1, \dots, x_n) = \frac{\tilde p(x_1, \dots, x_n)}{Z},
+\qquad
+\tilde p(x_1, \dots, x_n) = \prod_{c \in \mathcal{C}}\phi_c(x_c),
+\]
+where $\phi_c(x_c) \ge 0$ (a non-negative function). Thus,
+\[
+Z = \sum_{x_1, \dots, x_n}\tilde p(x_1, \dots, x_n) = \sum_{x_1, \dots, x_n}\new{\prod_{c \in \mathcal{C}}\phi_c(x_c)}.
+\]
+
+Unlike Bayesian networks, MRFs don't represent the data-generation process. $\phi_c(x_c)$ represents the strength of the coupling between the variables in $c$. $\phi_c(x_c)$ is not a probability.
+
+\subsection{Independence in MRFs}
+In MRFs, two variables $X, Y \in V$ can be dependent if they are connected by a path of unobserved variables. If every path between them goes through observed variables, they are independent given those variables.
+
+If every neighbor of $X$ (denoted $\nb(X)$) is observed, then $X$ is conditionally independent of all other variables given $\nb(X)$:
+\[
+X \indep V \setminus (\set{X} \cup \nb(X)) \given \nb(X).
+\]
+So, in an MRF, the \textbf{Markov blanket} of a node is the set of its neighbors.
+
+\begin{remark}
+Neither type of graph can replace the other. The independences of a collider can't be represented exactly by an MRF, and those of a 4-cycle can't be represented exactly by a Bayesian network.
+\end{remark}
+
+%=====================================================
+\section{Variable elimination}
+Let us consider the following graph\footnote{The Student network of Koller and Friedman, \emph{Probabilistic Graphical Models}, Section 3.2.1: difficulty ($d$), intelligence ($i$), grade ($g$), SAT ($s$) and letter ($l$).}
+\begin{center}
+\begin{tikzpicture}
+  \node[rv] (d) at (0,0) {$d$};
+  \node[rv] (i) at (2.4,0) {$i$};
+  \node[rv] (g) at (1.2,-1.4) {$g$};
+  \node[rv] (s) at (3.6,-1.4) {$s$};
+  \node[rv] (l) at (1.2,-2.8) {$l$};
+  \draw[edge] (d) -- (g); \draw[edge] (i) -- (g); \draw[edge] (i) -- (s); \draw[edge] (g) -- (l);
+\end{tikzpicture}
+\end{center}
+with joint probability distribution
+\[
+p(d, i, g, s, l) = p(d)\,p(i)\,p(g \given d, i)\,p(l \given g)\,p(s \given i).
+\]
+Let us find $p(l)$. We have to sum over all the other variables:
+\[
+p(l) = \sum_d\sum_i\sum_s\sum_g p(d)\,p(i)\,p(g \given d, i)\,p(l \given g)\,p(s \given i).
+\]
+The idea is to push each sum inside, next to the only factors that contain its variable.
+
+\textbf{Eliminate $s$:}
+\[
+p(l) = \sum_d\sum_i\sum_g p(d)\,p(i)\,p(g \given d, i)\,p(l \given g)\,\new{\underbrace{\sum_s p(s \given i)}_{1}}.
+\]
+\textbf{Eliminate $i$:}
+\[
+p(l) = \sum_d\sum_g p(d)\,p(l \given g)\,\new{\underbrace{\sum_i p(i)\,p(g \given d, i)}_{\tau_1(g, d)}}.
+\]
+\textbf{Eliminate $g$:}
+\[
+p(l) = \sum_d p(d)\,\new{\underbrace{\sum_g p(l \given g)\,\tau_1(g, d)}_{\tau_2(d, l)}}.
+\]
+\textbf{Eliminate $d$:}
+\[
+p(l) = \new{\underbrace{\sum_d p(d)\,\tau_2(d, l)}_{\tau_3(l)}}.
+\]
+
+\begin{remark}
+The intermediate factors have a meaning here. For example, eliminating $d$ instead of $i$ from $p(g \given i, d)$ gives $p(g \given i)$. By the product rule,
+\[
+p(g, d \given i) = p(g \given i, d)\,p(d \given i).
+\]
+Summing over $d$, and using that $d \indep i$ (so $p(d \given i) = p(d)$),
+\[
+\new{p(g \given i)} = \new{\sum_d}p(g, d \given i) = \sum_d p(g \given i, d)\,\new{p(d)}.
+\]
+In the same way, $\tau_1(g, d) = p(g \given d)$.
+\end{remark}
+
+\subsection{General algorithm}
+\begin{enumerate}[label=\arabic*)]
+\item Start with a list of factors.
+\item For each variable to be eliminated:
+\begin{enumerate}[label=(\alph*)]
+\item multiply all the factors that contain it;
+\item sum the product over that variable, which gives a new factor $\tau$;
+\item replace the factors used in (a) by $\tau$ in the list.
+\end{enumerate}
+\item Multiply the remaining factors (and normalize, if needed).
+\end{enumerate}
+
+%=====================================================
+\section*{References}
+\begin{itemize}
+\item Maasch, J., Neiswanger, W., Ermon, S., and Kuleshov, V. (2025). \emph{Probabilistic Graphical Models: A Concise Tutorial}. \url{https://arxiv.org/abs/2507.17116} Section 3.1: Bayesian networks and the primitive structures; Section 3.2: Markov random fields; Section 4.1: variable elimination.
+\item Barber, D. (2012). \emph{Bayesian Reasoning and Machine Learning}. Cambridge University Press. Section 3.3: belief networks, collisions and d-separation; Section 4.2: Markov networks.
+\item Koller, D., and Friedman, N. (2009). \emph{Probabilistic Graphical Models: Principles and Techniques}. MIT Press. Section 3.2: Bayesian networks and the Student example; Section 3.3: d-separation; Chapter 4: undirected models; Chapter 9: variable elimination.
+\end{itemize}
+
+\end{document}

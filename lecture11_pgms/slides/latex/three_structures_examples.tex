@@ -1,0 +1,96 @@
+% One everyday example for each of the three basic structures
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{parskip}
+
+\definecolor{act}{RGB}{220,20,60}
+\definecolor{zfill}{RGB}{255,214,10}
+
+\newcommand{\indep}{\perp\!\!\!\perp}
+\newcommand{\dep}{\mbox{\textcolor{act}{\textbf{dependent}}}}
+\newcommand{\ind}{\mbox{\textcolor{gray}{\textbf{independent}}}}
+
+\tikzset{
+  w/.style={draw, thick, rounded corners=3pt, minimum height=7mm, inner sep=4pt, fill=white},
+  obs/.style={fill=zfill, line width=1.4pt},
+  e/.style={-{Stealth[length=2.6mm]}, line width=0.9pt},
+}
+
+\pagestyle{empty}
+\setlength{\emergencystretch}{3em}
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Chains, forks and colliders: one example of each}
+\end{center}
+\vspace{6pt}
+
+In each example the middle variable plays the role of $Z$.
+The yellow box marks the variable we observe in the second sentence.
+
+\section*{Chain}
+
+\begin{center}
+\begin{tikzpicture}[node distance=10mm]
+  \node[w]           (a) {Rain};
+  \node[w, obs, right=of a] (b) {Wet road};
+  \node[w, right=of b] (c) {Accident};
+  \draw[e] (a) -- (b); \draw[e] (b) -- (c);
+\end{tikzpicture}
+
+\smallskip
+$p(\text{rain})\,p(\text{wet}\mid\text{rain})\,p(\text{accident}\mid\text{wet})$
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Wet road not observed.} Knowing it rained changes the probability of an accident: \dep.
+  \item \textbf{Wet road observed.} Once you know whether the road is wet, also knowing about the rain
+        changes nothing: \ind,\; $\text{Rain} \indep \text{Accident} \mid \text{Wet road}$.
+\end{itemize}
+
+\section*{Fork}
+
+\begin{center}
+\begin{tikzpicture}[node distance=10mm]
+  \node[w]           (a) {Ice-cream sales};
+  \node[w, obs, right=of a] (b) {Hot day};
+  \node[w, right=of b] (c) {Drownings};
+  \draw[e] (b) -- (a); \draw[e] (b) -- (c);
+\end{tikzpicture}
+
+\smallskip
+$p(\text{hot})\,p(\text{ice cream}\mid\text{hot})\,p(\text{drownings}\mid\text{hot})$
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Hot day not observed.} Knowing ice-cream sales changes the probability of drownings: \dep.
+  \item \textbf{Hot day observed.} Once you know whether the day was hot, also knowing ice-cream sales
+        changes nothing: \ind,\; $\text{Ice cream} \indep \text{Drownings} \mid \text{Hot day}$.
+\end{itemize}
+
+\section*{Collider}
+
+\begin{center}
+\begin{tikzpicture}[node distance=10mm]
+  \node[w]           (a) {Burglary};
+  \node[w, obs, right=of a] (b) {Alarm};
+  \node[w, right=of b] (c) {Earthquake};
+  \draw[e] (a) -- (b); \draw[e] (c) -- (b);
+\end{tikzpicture}
+
+\smallskip
+$p(\text{burglary})\,p(\text{earthquake})\,p(\text{alarm}\mid\text{burglary},\text{earthquake})$
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Alarm not observed.} Knowing about an earthquake does not change the probability of a burglary:
+        \ind,\; $\text{Burglary} \indep \text{Earthquake}$.
+  \item \textbf{Alarm observed.} Once you know the alarm rang, also knowing there was an earthquake
+        \emph{lowers} the probability of a burglary: \dep. The earthquake already accounts for the alarm.
+\end{itemize}
+
+\end{document}

@@ -1,6 +1,7 @@
 # Lecture 10 · Hierarchical Models
 
-📄 **[Handwritten notes](lecture10_hierarchical_models.pdf)** (10 pages)
+📄 **[Handwritten notes](lecture10_hierarchical_models.pdf)** (14 pages)  
+📝 **[Typeset version (LaTeX)](lecture10_hierarchical_models_typeset.pdf)** (6 pages, [source](latex/lecture10_hierarchical_models_typeset.tex))
 
 ## Outline
 
@@ -9,6 +10,7 @@
 - Plate diagrams
 - A two-level example with group-specific intercepts and slopes
 - The eight-schools example (SAT coaching)
+- Model selection: marginal likelihood and leave-one-out predictive density from the full posterior
 
 ## Code
 
@@ -18,4 +20,4 @@
 
 ---
 
-← [Lecture 9: Variational Inference](../lecture09_variational_inference) · [Course map](../README.md#course-map)
+← [Lecture 9: Variational Inference](../lecture09_variational_inference) · [Course map](../README.md#course-map) · [Lecture 11: Probabilistic Graphical Models](../lecture11_pgms) →

@@ -1,0 +1,471 @@
+% d-separation step by step on Figure 3.4 of
+% "Probabilistic Graphical Models - A Concise Tutorial"
+%
+% Each Z-frame is animated path by path:
+%   overlay 1      : graph with Z highlighted, no path judged yet
+%   overlay 2k     : path k highlighted in blue, status "?"  (pause to think)
+%   overlay 2k+1   : path k revealed as open (red) or blocked (grey, blocking node marked)
+%   overlay 12     : explanation and verdict
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamercolor{frametitle}{fg=black}
+\setbeamerfont{frametitle}{series=\bfseries}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{amssymb}
+\usepackage{pifont}
+\usepackage{etoolbox}
+\usepackage{array}
+
+\definecolor{act}{RGB}{220,20,60}      % open path
+\definecolor{blk}{RGB}{185,185,185}    % blocked path
+\definecolor{cons}{RGB}{30,90,220}     % path under consideration
+\definecolor{zfill}{RGB}{255,214,10}   % conditioning set
+\definecolor{okgreen}{RGB}{0,130,60}
+
+\newcommand{\indep}{\perp\!\!\!\perp}
+
+% overlay-aware TikZ keys: onslide=<spec>{keys}
+\tikzset{onslide/.code args={<#1>#2}{\only<#1>{\pgfkeysalso{#2}}}}
+
+% ---------- styles: defaults, overridden per frame ----------
+\tikzset{
+  v/.style={circle, draw, thick, minimum size=7.5mm, inner sep=0pt, font=\small, fill=white},
+  inZ/.style={fill=zfill, line width=1.6pt},
+  ends/.style={line width=1.4pt},
+  e/.style={-{Stealth[length=2.6mm]}, line width=0.9pt},
+  neutral/.style={draw=black},
+  consider/.style={draw=cons, line width=2.2pt},
+  active/.style={draw=act, line width=1.8pt},
+  blocked/.style={draw=blk, dashed},
+  xmark/.style={label={[text=black, font=\large, inner sep=1pt]45:\ding{55}}},
+  % node styles: Z membership (z*) and "path blocked here" mark (x*)
+  zA/.style={}, zB/.style={}, zC/.style={}, zD/.style={}, zE/.style={}, zF/.style={},
+  zG/.style={}, zH/.style={}, zI/.style={}, zJ/.style={},
+  xA/.style={}, xB/.style={}, xC/.style={}, xD/.style={}, xE/.style={}, xF/.style={},
+  xG/.style={}, xH/.style={}, xI/.style={}, xJ/.style={},
+  % path styles
+  p1/.style={neutral}, p2/.style={neutral}, p3/.style={neutral}, p4/.style={neutral}, p5/.style={neutral},
+}
+
+% ---------- the graph ----------
+\newcommand{\dgraph}{%
+\begin{tikzpicture}[x=0.95cm, y=1.0cm]
+  \node[v, ends]     (X) at (0,0)    {$X$};
+  \node[v, ends]     (Y) at (6,0)    {$Y$};
+  \node[v, zE, xE]   (E) at (1,2.3)  {$E$};
+  \node[v, zD, xD]   (D) at (3,2.3)  {$D$};
+  \node[v, zF, xF]   (F) at (5,2.3)  {$F$};
+  \node[v, zC, xC]   (C) at (3,1.3)  {$C$};
+  \node[v, zG, xG]   (G) at (2,0)    {$G$};
+  \node[v, zH, xH]   (H) at (4,0)    {$H$};
+  \node[v, zA, xA]   (A) at (3,-1)   {$A$};
+  \node[v, zB, xB]   (B) at (3,-2.1) {$B$};
+  \node[v, zI, xI]   (I) at (1.4,-2.6) {$I$};
+  \node[v, zJ, xJ]   (J) at (4.6,-2.6) {$J$};
+  % path 1: X <- E <- D -> F -> Y
+  \draw[e, p1] (D) -- (E);  \draw[e, p1] (E) -- (X);
+  \draw[e, p1] (D) -- (F);  \draw[e, p1] (F) -- (Y);
+  % path 2: X <- C -> Y
+  \draw[e, p2] (C) -- (X);  \draw[e, p2] (C) -- (Y);
+  % path 3: X -> G -> H -> Y
+  \draw[e, p3] (X) -- (G);  \draw[e, p3] (G) -- (H);  \draw[e, p3] (H) -- (Y);
+  % path 4: X -> A <- Y
+  \draw[e, p4] (X) -- (A);  \draw[e, p4] (Y) -- (A);
+  % path 5: X <- I -> B <- J -> Y
+  \draw[e, p5] (I) -- (X);  \draw[e, p5] (I) -- (B);
+  \draw[e, p5] (J) -- (B);  \draw[e, p5] (J) -- (Y);
+\end{tikzpicture}}
+
+% ---------- statuses ----------
+% statuses carry the reason (node role), shown only once the path is revealed
+\newcommand{\on}[1]{\textcolor{act}{\textbf{open}}\textcolor{act}{\footnotesize: #1}}
+\newcommand{\off}[1]{\textcolor{gray}{blocked\footnotesize: #1}}
+\newcommand{\stat}[3]{\only<#1>{\textcolor{cons}{\textbf{?}}}\only<#2->{#3}}
+
+% \setpath{k}{open}{reason}  or  \setpath{k}{<blocking node>}{reason}
+% path k is considered on overlay 2k and revealed on overlay 2k+1
+\newcommand{\setpath}[3]{%
+  \edef\pc{\the\numexpr2*#1\relax}%
+  \edef\pr{\the\numexpr2*#1+1\relax}%
+  \ifstrequal{#2}{open}%
+    {\tikzset{p#1/.estyle={neutral, onslide=<\pc>{consider}, onslide=<\pr->{active}}}%
+     \expandafter\edef\csname st#1\endcsname{\noexpand\stat{\pc}{\pr}{\noexpand\on{\unexpanded{#3}}}}}%
+    {\tikzset{p#1/.estyle={neutral, onslide=<\pc>{consider}, onslide=<\pr->{blocked}}}%
+     \tikzset{x#2/.estyle={onslide=<\pr->{xmark}}}%
+     \expandafter\edef\csname st#1\endcsname{\noexpand\stat{\pc}{\pr}{\noexpand\off{\unexpanded{#3}}}}}%
+}
+% reasons reused across steps
+\newcommand{\rA}{chains $E, F$ and fork $D \notin Z$}
+\newcommand{\rB}{fork $C \notin Z$}
+\newcommand{\rC}{chains $G, H \notin Z$}
+\newcommand{\rD}{collider $A \notin Z$}
+\newcommand{\rE}{collider $B \notin Z$}
+
+% one row of the path list; the row turns blue while it is being considered
+\newcommand{\prow}[3]{\alt<#1>{\textcolor{cons}{#2}}{#2} & #3}
+\newcommand{\pathlist}{%
+  \small
+  \begin{tabular}{@{}l@{\hspace{0.5em}}>{\raggedright\arraybackslash}p{3.25cm}@{}}
+    \prow{2}{$X \leftarrow E \leftarrow D \rightarrow F \rightarrow Y$}{\csname st1\endcsname}\\[3pt]
+    \prow{4}{$X \leftarrow C \rightarrow Y$}{\csname st2\endcsname}\\[3pt]
+    \prow{6}{$X \rightarrow G \rightarrow H \rightarrow Y$}{\csname st3\endcsname}\\[3pt]
+    \prow{8}{$X \rightarrow A \leftarrow Y$}{\csname st4\endcsname}\\[3pt]
+    \prow{10}{$X \leftarrow I \rightarrow B \leftarrow J \rightarrow Y$}{\csname st5\endcsname}
+  \end{tabular}}
+
+\newcommand{\connected}{\textcolor{act}{\textbf{d-connected}}: at least one path is open}
+\newcommand{\separated}[1]{\textcolor{okgreen}{\textbf{d-separated}}: every path is blocked $\Rightarrow\ X \indep Y \mid #1$}
+
+% one Z-frame body: #1 = Z, #2 = explanation, #3 = verdict
+\newcommand{\zstep}[3]{%
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}\centering \dgraph \end{column}
+    \begin{column}{0.5\textwidth}
+      \fcolorbox{black}{zfill}{\;$Z = #1$\;}\\[10pt]
+      \pathlist\\[12pt]
+      \uncover<12>{\small #2}
+    \end{column}
+  \end{columns}%
+  \vfill
+  \centering \uncover<12>{#3}}
+
+% ---------- review of the three basic structures ----------
+% \mini{1=chain | 2=fork | 3=collider}{extra keys for Z}{edge style}
+\newcommand{\mini}[3]{%
+\begin{tikzpicture}[baseline=-3pt, x=1.55cm]
+  \node[v, minimum size=7mm]     (X) at (0,0) {$X$};
+  \node[v, minimum size=7mm, #2] (Z) at (1,0) {$Z$};
+  \node[v, minimum size=7mm]     (Y) at (2,0) {$Y$};
+  \ifcase#1\or
+    \draw[e, #3] (X) -- (Z); \draw[e, #3] (Z) -- (Y);
+  \or
+    \draw[e, #3] (Z) -- (X); \draw[e, #3] (Z) -- (Y);
+  \or
+    \draw[e, #3] (X) -- (Z); \draw[e, #3] (Y) -- (Z);
+  \fi
+\end{tikzpicture}}
+\newcommand{\rel}{\textcolor{act}{\textbf{dependent}}}
+\newcommand{\unrel}[1]{\textcolor{gray}{\textbf{independent}: $X \indep Y#1$}}
+\newcommand{\ind}{\textcolor{gray}{\textbf{independent}}}
+\newcommand{\cell}[2]{\begin{tabular}{@{}c@{}}#1\\[-1pt]{\small #2}\end{tabular}}
+
+% word nodes for the everyday examples
+\tikzset{w/.style={draw, thick, rounded corners=3pt, minimum height=6mm, inner sep=3pt, font=\small, fill=white}}
+
+\title{d-separation, step by step}
+\subtitle{Figure 3.4 of \emph{Probabilistic Graphical Models: A Concise Tutorial}}
+\date{}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ------------------------------------------------------------
+\begin{frame}{Review: the three basic pieces}
+  \centering
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l@{\hspace{1.2em}}c@{\hspace{1.6em}}c@{}}
+    & \textbf{$Z$ not observed} & \textbf{$Z$ observed}\\[14pt]
+    \begin{tabular}{@{}l@{}}\textbf{Chain}\\{\footnotesize $p(x)\,p(z \mid x)\,p(y \mid z)$}\end{tabular}
+      & \alt<2->{\cell{\mini{1}{}{active}}{\rel}}{\cell{\mini{1}{}{neutral}}{\textcolor{cons}{\textbf{?}}}}
+      & \only<1-2>{\cell{\mini{1}{inZ}{neutral}}{\textcolor{cons}{\textbf{?}}}}\only<3->{\cell{\mini{1}{inZ}{blocked}}{\unrel{\mid Z}}}\\[30pt]
+    \begin{tabular}{@{}l@{}}\textbf{Fork}\\{\footnotesize $p(z)\,p(x \mid z)\,p(y \mid z)$}\end{tabular}
+      & \alt<4->{\cell{\mini{2}{}{active}}{\rel}}{\cell{\mini{2}{}{neutral}}{\textcolor{cons}{\textbf{?}}}}
+      & \only<1-4>{\cell{\mini{2}{inZ}{neutral}}{\textcolor{cons}{\textbf{?}}}}\only<5->{\cell{\mini{2}{inZ}{blocked}}{\unrel{\mid Z}}}\\[30pt]
+    \begin{tabular}{@{}l@{}}\textbf{Collider}\\{\footnotesize $p(x)\,p(y)\,p(z \mid x, y)$}\end{tabular}
+      & \alt<6->{\cell{\mini{3}{}{blocked}}{\unrel{}}}{\cell{\mini{3}{}{neutral}}{\textcolor{cons}{\textbf{?}}}}
+      & \only<1-6>{\cell{\mini{3}{inZ}{neutral}}{\textcolor{cons}{\textbf{?}}}}\only<7->{\cell{\mini{3}{inZ}{active}}{\rel}}
+  \end{tabular}
+\end{frame}
+
+% ------------------------------------------------------------
+\begin{frame}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}\centering \dgraph \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Question:} for a given set $Z$, are $X$ and $Y$ d-separated?\\[8pt]
+      There are \textbf{five} paths between $X$ and $Y$:\\[6pt]
+      \small
+      \begin{tabular}{@{}l@{}}
+        $X \leftarrow E \leftarrow D \rightarrow F \rightarrow Y$\\[3pt]
+        $X \leftarrow C \rightarrow Y$                            \\[3pt]
+        $X \rightarrow G \rightarrow H \rightarrow Y$             \\[3pt]
+        $X \rightarrow A \leftarrow Y$                            \\[3pt]
+        $X \leftarrow I \rightarrow B \leftarrow J \rightarrow Y$ 
+      \end{tabular}\\[10pt]
+      $A$ and $B$ have \textbf{no descendants}.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------
+\begin{frame}{\texorpdfstring{$Z = \varnothing$}{Z = empty}}
+  \setpath{1}{open}{\rA}\setpath{2}{open}{\rB}\setpath{3}{open}{\rC}\setpath{4}{A}{\rD}\setpath{5}{B}{\rE}
+  \zstep{\varnothing}
+       {Unobserved colliders $A$ and $B$ block their paths. The other three are open.}
+       {\connected}
+\end{frame}
+
+\begin{frame}{\texorpdfstring{$Z = \{C\}$}{Z = {C}}}
+  \tikzset{zC/.style={inZ}}
+  \setpath{1}{open}{\rA}\setpath{2}{C}{fork $C \in Z$}\setpath{3}{open}{\rC}\setpath{4}{A}{\rD}\setpath{5}{B}{\rE}
+  \zstep{\{C\}}
+       {$C$ is a fork in $X \leftarrow C \rightarrow Y$: conditioning on it closes that path.}
+       {\connected}
+\end{frame}
+
+\begin{frame}{\texorpdfstring{$Z = \{C, D\}$}{Z = {C, D}}}
+  \tikzset{zC/.style={inZ}, zD/.style={inZ}}
+  \setpath{1}{D}{fork $D \in Z$}\setpath{2}{C}{fork $C \in Z$}\setpath{3}{open}{\rC}\setpath{4}{A}{\rD}\setpath{5}{B}{\rE}
+  \zstep{\{C, D\}}
+       {$D$ is a fork on the top path. Any one of $E$, $D$, $F$ would do.}
+       {\connected}
+\end{frame}
+
+\begin{frame}{\texorpdfstring{$Z = \{C, D, G\}$}{Z = {C, D, G}}}
+  \tikzset{zC/.style={inZ}, zD/.style={inZ}, zG/.style={inZ}}
+  \setpath{1}{D}{fork $D \in Z$}\setpath{2}{C}{fork $C \in Z$}\setpath{3}{G}{chain $G \in Z$}\setpath{4}{A}{\rD}\setpath{5}{B}{\rE}
+  \zstep{\{C, D, G\}}
+       {$G$ is a chain node on $X \rightarrow G \rightarrow H \rightarrow Y$. Now no path is open.}
+       {\separated{\{C,D,G\}}}
+\end{frame}
+
+\begin{frame}{\texorpdfstring{$Z = \{C, D, G, A\}$}{Z = {C, D, G, A}}}
+  \tikzset{zC/.style={inZ}, zD/.style={inZ}, zG/.style={inZ}, zA/.style={inZ}}
+  \setpath{1}{D}{fork $D \in Z$}\setpath{2}{C}{fork $C \in Z$}\setpath{3}{G}{chain $G \in Z$}\setpath{4}{open}{collider $A \in Z$}\setpath{5}{B}{\rE}
+  \zstep{\{C, D, G, A\}}
+       {Conditioning on a collider \textbf{opens} its path. Adding a node to $Z$ broke the separation.}
+       {\connected}
+\end{frame}
+
+\begin{frame}{\texorpdfstring{$Z = \{C, D, G, B\}$}{Z = {C, D, G, B}}}
+  \tikzset{zC/.style={inZ}, zD/.style={inZ}, zG/.style={inZ}, zB/.style={inZ}}
+  \setpath{1}{D}{fork $D \in Z$}\setpath{2}{C}{fork $C \in Z$}\setpath{3}{G}{chain $G \in Z$}\setpath{4}{A}{\rD}\setpath{5}{open}{collider $B \in Z$; forks $I, J \notin Z$}
+  \zstep{\{C, D, G, B\}}
+       {$B$ is in $Z$ and the forks $I$, $J$ are not: the M-shaped path is open.}
+       {\connected}
+\end{frame}
+
+\begin{frame}{\texorpdfstring{$Z = \{C, D, G, B, I\}$}{Z = {C, D, G, B, I}}}
+  \tikzset{zC/.style={inZ}, zD/.style={inZ}, zG/.style={inZ}, zB/.style={inZ}, zI/.style={inZ}}
+  \setpath{1}{D}{fork $D \in Z$}\setpath{2}{C}{fork $C \in Z$}\setpath{3}{G}{chain $G \in Z$}\setpath{4}{A}{\rD}\setpath{5}{I}{fork $I \in Z$}
+  \zstep{\{C, D, G, B, I\}}
+       {The fork $I$ closes the path that $B$ opened. Blocking one node is enough.}
+       {\separated{\{C,D,G,B,I\}}}
+\end{frame}
+
+% ------------------------------------------------------------
+\begin{frame}{Summary}
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{l l}
+    $Z$ & \textbf{Result}\\\hline
+    $\varnothing$          & d-connected (3 open paths)\\
+    $\{C\}$                & d-connected\\
+    $\{C, D\}$             & d-connected\\
+    $\{C, D, G\}$          & \textcolor{okgreen}{\textbf{d-separated}}\\
+    $\{C, D, G, A\}$       & d-connected (collider $A$ opened)\\
+    $\{C, D, G, B\}$       & d-connected (collider $B$ opened)\\
+    $\{C, D, G, B, I\}$    & \textcolor{okgreen}{\textbf{d-separated}}\\
+  \end{tabular}\\[14pt]
+  \raggedright
+  \begin{itemize}
+    \item d-separation is a statement about $X$, $Y$ \emph{and} $Z$.
+    \item It is \textbf{not monotone}: adding nodes to $Z$ can close paths (chains, forks) or open them (colliders).
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------
+% Markov blanket (graph from Lecture 11, p. 17)
+\begin{frame}{Markov blanket of \texorpdfstring{$X$}{X}}
+  \tikzset{xnode/.style={draw=cons, text=cons, line width=1.6pt},
+           role/.style={font=\footnotesize, text=black!70}}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}\centering
+    \begin{tikzpicture}[x=0.92cm, y=0.82cm]
+      \node[v]                          (W1) at (4.4,6.0) {$W_1$};
+      \node[v]                          (W2) at (0.6,4.3) {$W_2$};
+      \node[v, onslide=<3->{inZ}]       (P)  at (3,4.3)   {$P$};
+      \node[v, onslide=<5->{inZ}]       (S)  at (0.6,2.2) {$S$};
+      \node[v, xnode]                   (X)  at (3,2.2)   {$X$};
+      \node[v, onslide=<4->{inZ}]       (C)  at (3,0)     {$C$};
+      \node[v]                          (W3) at (-0.2,0)  {$W_3$};
+      \node[v]                          (W4) at (5,0.3)   {$W_4$};
+      \node[v]                          (W5) at (3,-2.0)  {$W_5$};
+      \draw[e, neutral] (W1) -- (P);
+      \draw[e, neutral] (P)  -- (X);
+      \draw[e, neutral] (P)  -- (W4);
+      \draw[e, neutral] (W2) -- (S);
+      \draw[e, neutral] (S)  -- (C);
+      \draw[e, neutral] (S)  -- (W3);
+      \draw[e, neutral] (X)  -- (C);
+      \draw[e, neutral] (C)  -- (W5);
+      \uncover<3->{\node[role, left=1mm of P]  {parent};}
+      \uncover<4->{\node[role, right=1mm of C] {child};}
+      \uncover<5->{\node[role, left=1mm of S, align=right] {other parent\\of $C$};}
+    \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \uncover<2->{\textbf{Which nodes are in $MB(X)$?}}\\[10pt]
+      \uncover<3->{Parents of $X$: \ $P$}\\[4pt]
+      \uncover<4->{Children of $X$: \ $C$}\\[4pt]
+      \uncover<5->{Other parents of $X$'s children: \ $S$}\\[12pt]
+      \uncover<6->{\fcolorbox{black}{zfill}{\;$MB(X) = \{P, C, S\}$\;}\\[12pt]
+      For any $W \in V \setminus \bigl(\{X\} \cup MB(X)\bigr)$, \ $X$ and $W$ are
+      d-separated by $MB(X)$. Therefore
+      \[
+        X \indep W_i \mid MB(X), \qquad i = 1, \dots, 5.
+      \]}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------
+% Every path from X to each W_i is blocked by MB(X)
+% path k: considered on overlay 2k, revealed on overlay 2k+1 (one path at a time)
+\begin{frame}{Checking every path: \texorpdfstring{$Z = MB(X) = \{P, C, S\}$}{Z = MB(X)}}
+  \tikzset{xnode/.style={draw=cons, text=cons, line width=1.6pt},
+           xmarkleft/.style={label={[text=black, font=\large, inner sep=1pt]180:\ding{55}}}}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}\centering
+    \begin{tikzpicture}[x=0.92cm, y=0.82cm]
+      \node[v, onslide=<2-3>{xnode}]          (W1) at (4.4,6.0) {$W_1$};
+      \node[v, onslide=<4-5>{xnode}]          (W2) at (0.6,4.3) {$W_2$};
+      \node[v, inZ, onslide={<3,9>{xmarkleft}}] (P) at (3,4.3)  {$P$};
+      \node[v, inZ, onslide={<5,7>{xmark}}]   (S)  at (0.6,2.2) {$S$};
+      \node[v, xnode]                         (X)  at (3,2.2)   {$X$};
+      \node[v, inZ, onslide=<11>{xmark}]      (C)  at (3,0)     {$C$};
+      \node[v, onslide=<6-7>{xnode}]          (W3) at (-0.2,0)  {$W_3$};
+      \node[v, onslide=<8-9>{xnode}]          (W4) at (5,0.3)   {$W_4$};
+      \node[v, onslide=<10-11>{xnode}]        (W5) at (3,-2.0)  {$W_5$};
+      \draw[e, neutral, onslide=<2>{consider}, onslide=<3>{blocked}]              (W1) -- (P);
+      \draw[e, neutral, onslide={<2,8>{consider}}, onslide={<3,9>{blocked}}]      (P)  -- (X);
+      \draw[e, neutral, onslide=<8>{consider}, onslide=<9>{blocked}]              (P)  -- (W4);
+      \draw[e, neutral, onslide=<4>{consider}, onslide=<5>{blocked}]              (W2) -- (S);
+      \draw[e, neutral, onslide={<4,6>{consider}}, onslide={<5,7>{blocked}}]      (S)  -- (C);
+      \draw[e, neutral, onslide=<6>{consider}, onslide=<7>{blocked}]              (S)  -- (W3);
+      \draw[e, neutral, onslide={<4,6,10>{consider}}, onslide={<5,7,11>{blocked}}] (X)  -- (C);
+      \draw[e, neutral, onslide=<10>{consider}, onslide=<11>{blocked}]            (C)  -- (W5);
+    \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \small
+      \begin{tabular}{@{}l@{\hspace{0.5em}}>{\raggedright\arraybackslash}p{3.4cm}@{}}
+        \prow{2}{$X \leftarrow P \leftarrow W_1$}
+          {\stat{2}{3}{\off{chain $P \in Z$}}}\\[4pt]
+        \prow{4}{$X \rightarrow C \leftarrow S \leftarrow W_2$}
+          {\stat{4}{5}{\off{collider $C \in Z$ opens, but chain $S \in Z$}}}\\[4pt]
+        \prow{6}{$X \rightarrow C \leftarrow S \rightarrow W_3$}
+          {\stat{6}{7}{\off{collider $C \in Z$ opens, but fork $S \in Z$}}}\\[4pt]
+        \prow{8}{$X \leftarrow P \rightarrow W_4$}
+          {\stat{8}{9}{\off{fork $P \in Z$}}}\\[4pt]
+        \prow{10}{$X \rightarrow C \rightarrow W_5$}
+          {\stat{10}{11}{\off{chain $C \in Z$}}}
+      \end{tabular}\\[12pt]
+      \uncover<12>{Every path is blocked, so
+      \[
+        X \indep W_i \mid MB(X), \qquad i = 1, \dots, 5.
+      \]
+      {\footnotesize Without $S$ in $Z$, the paths to $W_2$ and $W_3$ would stay open through $C$.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------
+% A simple Markov random field (CS 228 lecture notes, Example 44)
+\newcommand{\pot}[2]{%
+  \begin{tabular}{@{}c@{}}
+    $\phi_{#1#2}(#1,#2)$\\[2pt]
+    {\setlength{\tabcolsep}{3pt}\begin{tabular}{c|cc}
+      & $#2{=}0$ & $#2{=}1$\\ \hline
+      $#1{=}0$ & 10 & 1\\
+      $#1{=}1$ & 1 & 10
+    \end{tabular}}
+  \end{tabular}}
+\begin{frame}{A simple Markov random field}
+  \tikzset{u/.style={line width=0.9pt}}
+  \begin{columns}[T]
+    \begin{column}{0.36\textwidth}\centering
+    \begin{tikzpicture}[x=1cm, y=1cm]
+      \node[v] (A) at (0,0)     {$A$};
+      \node[v] (B) at (2.4,0)   {$B$};
+      \node[v] (C) at (1.2,2.0) {$C$};
+      \draw[u] (A) -- (B);
+      \draw[u] (B) -- (C);
+      \draw[u] (A) -- (C);
+    \end{tikzpicture}\\[10pt]
+    \small
+    $A, B, C \in \{0, 1\}$\\[4pt]
+    Cliques used: the pairs\\ $\{A,B\}$, $\{B,C\}$, $\{A,C\}$\\[36pt]
+    {\tiny Example from the CS 228 lecture notes (Example 44).}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \small
+      \uncover<2->{One potential per pair: $10$ if equal, $1$ otherwise.\\[4pt]
+      \footnotesize
+      \pot{A}{B}\hfill\pot{B}{C}\hfill\pot{A}{C}\\[0pt]}
+      \small
+      \uncover<3->{\[
+        p(a,b,c) = \frac{1}{Z}\,\phi_{AB}(a,b)\,\phi_{BC}(b,c)\,\phi_{AC}(a,c)
+      \]\vspace{-4pt}}
+      \uncover<4->{$Z = 2060$\\[10pt]}
+      \uncover<5->{$p(0,0,0) = \dfrac{1000}{2060} \approx 0.49, \qquad
+        p(0,0,1) = \dfrac{10}{2060} \approx 0.005$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------
+% Four-node tree as a factor graph (note "Belief propagation, derived from the factorization", Fig. 1)
+\definecolor{varc}{RGB}{30,90,220}
+\definecolor{nodepot}{RGB}{225,95,50}
+\definecolor{edgepot}{RGB}{0,140,90}
+\begin{frame}{A four-node tree as a factor graph}
+  \tikzset{
+    fv/.style={circle, draw=varc, fill=varc!8, thick, minimum size=8mm, inner sep=0pt, font=\small},
+    fn/.style={rectangle, rounded corners=1.5pt, draw=nodepot, fill=nodepot!8, thick, minimum size=6.5mm, inner sep=1pt, font=\footnotesize},
+    fe/.style={rectangle, rounded corners=1.5pt, draw=edgepot, fill=edgepot!8, thick, minimum size=6.5mm, inner sep=1pt, font=\footnotesize},
+    fl/.style={draw=black!45, line width=0.8pt}}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}\centering
+    \begin{tikzpicture}[x=1.25cm, y=1.0cm]
+      \node[fv] (x1) at (0,0)    {$x_1$};
+      \node[fv] (x2) at (2,0)    {$x_2$};
+      \node[fv] (x3) at (4,0)    {$x_3$};
+      \node[fv] (x4) at (2,-2.4) {$x_4$};
+      \node[fe] (f12) at (1,0)    {$\phi_{12}$};
+      \node[fe] (f23) at (3,0)    {$\phi_{23}$};
+      \node[fe] (f24) at (2,-1.2) {$\phi_{24}$};
+      \node[fn] (f1) at (0,1.3)    {$\phi_1$};
+      \node[fn] (f2) at (2,1.3)    {$\phi_2$};
+      \node[fn] (f3) at (4,1.3)    {$\phi_3$};
+      \node[fn] (f4) at (2,-3.6)   {$\phi_4$};
+      \draw[fl] (x1) -- (f12) -- (x2) -- (f23) -- (x3);
+      \draw[fl] (x2) -- (f24) -- (x4) -- (f4);
+      \draw[fl] (f1) -- (x1);  \draw[fl] (f2) -- (x2);  \draw[fl] (f3) -- (x3);
+    \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \small
+      \tikz[baseline=-3pt]\node[fv, minimum size=4mm]{}; \ variable\\[6pt]
+      \tikz[baseline=-3pt]\node[fn, minimum size=4mm]{}; \ node potential $\phi_i(x_i)$\\[6pt]
+      \tikz[baseline=-3pt]\node[fe, minimum size=4mm]{}; \ edge potential $\phi_{ij}(x_i, x_j)$\\[16pt]
+      The joint is the product of the seven potentials:
+      \[
+        \tilde p(x) = \phi_1\,\phi_2\,\phi_3\,\phi_4\;\phi_{12}\,\phi_{23}\,\phi_{24}
+      \]
+      \[
+        p(x) = \frac{1}{Z}\,\tilde p(x)
+      \]
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
