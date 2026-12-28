@@ -157,9 +157,9 @@ Therefore
 \end{equation}
 With covariates, every term is also conditioned on $X$:
 \begin{equation}\label{eq:total-variance-X}
-\Var(Y \mid X) = \E_\theta\big[\Var_Y(Y \mid \theta, X)\big] + \Var_\theta\big(\E_Y[Y \mid \theta, X]\big),
+\Var(Y \mid X) = \E_{\theta \mid X}\big[\Var_Y(Y \mid \theta, X)\big] + \Var_{\theta \mid X}\big(\E_Y[Y \mid \theta, X]\big),
 \end{equation}
-where we average over $p(\theta \mid X) = p(\theta)$, as we assumed above. The first term corresponds to the \emph{aleatoric uncertainty}, the variability of the outcome that remains even if we know $\theta$. The second term corresponds to the \emph{epistemic uncertainty}, which comes from not knowing $\theta$.
+where we average over $p(\theta \mid X)$. With the assumption $p(\theta \mid X) = p(\theta)$ made above, this is just the prior. The first term corresponds to the \emph{aleatoric uncertainty}, the variability of the outcome that remains even if we know $\theta$. The second term corresponds to the \emph{epistemic uncertainty}, which comes from not knowing $\theta$.
 
 \section{Predictive distributions}
 
@@ -219,14 +219,14 @@ Usually $p(\theta)$ is updated to $p(\theta \mid X, y)$ using previously observe
 p(\theta \mid \tilde x, X, y) = p(\theta \mid X, y).
 \end{equation}
 It is also assumed that
-\begin{equation}
+\begin{equation}\label{eq:cond-indep-covariates}
 p(\tilde y \mid \theta, \tilde x, X, y) = p(\tilde y \mid \theta, \tilde x)
 \end{equation}
 for any $\theta$ fixed. This is, once $\theta$ is known, past data $(X, y)$ gives no additional information about $\tilde y$ beyond what $\theta$ and $\tilde x$ encode. Combined with $p(\theta \mid \tilde x, X, y) = p(\theta \mid X, y)$, this gives
 \begin{equation}
 p(\tilde Y \mid \tilde x, X, y) = \int p(\tilde Y \mid \theta, \tilde x)\,p(\theta \mid X, y)\dd\theta.
 \end{equation}
-The law of total variance~\eqref{eq:total-variance-X} also holds for this new outcome, but now we average over the posterior $p(\theta \mid X, y)$ instead of the prior:
+The law of total variance~\eqref{eq:total-variance-X} also holds for this new outcome, but now we average over the posterior $p(\theta \mid X, y)$ instead of the prior. By~\eqref{eq:cond-indep-covariates}, once $\theta$ and $\tilde x$ are known, $X$ and $y$ can be dropped inside the expectations and variances:
 \begin{equation}\label{eq:total-variance-posterior}
 \Var(\tilde Y \mid \tilde x, X, y) = \E_{\theta \mid X, y}\big[\Var(\tilde Y \mid \theta, \tilde x)\big] + \Var_{\theta \mid X, y}\big(\E[\tilde Y \mid \theta, \tilde x]\big).
 \end{equation}
@@ -398,7 +398,7 @@ p(\tilde y \mid y) &= \int_0^\infty \frac{\theta^{\tilde y}e^{-\theta}}{\tilde y
 \end{aligned}
 \end{equation}
 for $\tilde y = 0, 1, 2, \dots$, using $\int_0^\infty \theta^{a-1}e^{-b\theta}\dd\theta = \Gamma(a)/b^{a}$. This is a negative binomial distribution, $\tilde y \mid y \sim \operatorname{NegBin}\big(\alpha_n,\ \beta_n/(\beta_n+1)\big)$.
-\item We average over the posterior, using the law of total expectation~\eqref{eq:total-expectation} and the law of total variance~\eqref{eq:total-variance-posterior} without covariates. With $\E[\tilde y \mid \theta] = \Var(\tilde y \mid \theta) = \theta$,
+\item We average over the posterior, using the law of total expectation~\eqref{eq:total-expectation} and the law of total variance~\eqref{eq:total-variance-posterior} without covariates. Since $\tilde y$ is independent of $y$ given $\theta$, we have $\E[\tilde y \mid \theta, y] = \E[\tilde y \mid \theta] = \theta$ and $\Var(\tilde y \mid \theta, y) = \Var(\tilde y \mid \theta) = \theta$. Then
 \begin{equation}
 \begin{aligned}
 \E[\tilde y \mid y] &= \E_{\theta \mid y}\big[\E[\tilde y \mid \theta]\big] = \E[\theta \mid y] = \frac{\alpha_n}{\beta_n},\\
