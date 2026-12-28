@@ -115,14 +115,14 @@ The parameters $\theta$ are unknown, so we often need the mean and the variance 
 \E_Y[g(Y)] &= \int g(y)\,p(y)\dd y,\\
 \E_Y[g(Y) \mid \theta] &= \int g(y)\,p(y \mid \theta)\dd y.
 \end{align}
-The second expectation depends on $\theta$. Averaging it over $\theta$, and using $p(y \mid \theta)\,p(\theta) = p(\theta \mid y)\,p(y)$,
+In the first expectation we average with $p(y)$. In the second, $\theta$ is fixed and we average with $p(y \mid \theta)$, so the result is a function of $\theta$. Since $\theta$ is unknown, we can now average this function over $p(\theta)$. Using $p(y \mid \theta)\,p(\theta) = p(\theta \mid y)\,p(y)$,
 \begin{align}
 \E_\theta\big[\E_Y[g(Y) \mid \theta]\big] &= \int\left(\int g(y)\,p(y \mid \theta)\dd y\right)p(\theta)\dd\theta\\
 &= \int\!\!\int g(y)\,\new{p(\theta \mid y)\,p(y)}\dd y\dd\theta\\
 &= \int g(y)\,p(y)\,\underbrace{\left(\int p(\theta \mid y)\dd\theta\right)}_{1}\dd y.
 \end{align}
 Therefore
-\begin{equation}
+\begin{equation}\label{eq:total-expectation}
 \boxed{\E_\theta\big[\E_Y[g(Y) \mid \theta]\big] = \E_Y[g(Y)].}
 \end{equation}
 Replacing $g(Y)$ by $Y$, and then squaring both sides,
@@ -156,7 +156,7 @@ Therefore
 \boxed{\Var(Y) = \E_\theta\big[\Var(Y \mid \theta)\big] + \Var_\theta\big(\E[Y \mid \theta]\big).}
 \end{equation}
 With covariates, every term is also conditioned on $X$:
-\begin{equation}
+\begin{equation}\label{eq:total-variance-X}
 \Var(Y \mid X) = \E_\theta\big[\Var_Y(Y \mid \theta, X)\big] + \Var_\theta\big(\E_Y[Y \mid \theta, X]\big),
 \end{equation}
 where we average over $p(\theta \mid X) = p(\theta)$, as we assumed above. The first term corresponds to the \emph{aleatoric uncertainty}, the variability of the outcome that remains even if we know $\theta$. The second term corresponds to the \emph{epistemic uncertainty}, which comes from not knowing $\theta$.
@@ -226,6 +226,10 @@ for any $\theta$ fixed. This is, once $\theta$ is known, past data $(X, y)$ give
 \begin{equation}
 p(\tilde Y \mid \tilde x, X, y) = \int p(\tilde Y \mid \theta, \tilde x)\,p(\theta \mid X, y)\dd\theta.
 \end{equation}
+The law of total variance~\eqref{eq:total-variance-X} also holds for this new outcome, but now we average over the posterior $p(\theta \mid X, y)$ instead of the prior:
+\begin{equation}\label{eq:total-variance-posterior}
+\Var(\tilde Y \mid \tilde x, X, y) = \E_{\theta \mid X, y}\big[\Var(\tilde Y \mid \theta, \tilde x)\big] + \Var_{\theta \mid X, y}\big(\E[\tilde Y \mid \theta, \tilde x]\big).
+\end{equation}
 
 %=====================================================
 \section{Modelling}
@@ -265,7 +269,7 @@ Let us also consider now a prior
 \begin{equation}\label{eq:beta-prior}
 p(\theta) = \operatorname{Beta}(\theta \mid \alpha, \beta) = \frac{1}{B(\alpha,\beta)}\,\theta^{\alpha-1}(1-\theta)^{\beta-1}, \qquad 0 < \theta < 1,\ \alpha > 0,\ \beta > 0,
 \end{equation}
-where $B(\alpha,\beta) = \int_0^1 t^{\alpha-1}(1-t)^{\beta-1}\dd t = \Gamma(\alpha)\Gamma(\beta)/\Gamma(\alpha+\beta)$ is the \emph{Beta function}. It does not depend on $\theta$; it only makes $p(\theta)$ integrate to $1$. Thus $p(\theta) \propto \theta^{\alpha-1}(1-\theta)^{\beta-1}$. For example, for $\alpha = 1$ and $\beta = 1$ we have $B(1,1) = 1$, so $p(\theta) = 1$ for $0 < \theta < 1$. This is,
+where $B(\alpha,\beta) = \int_0^1 t^{\alpha-1}(1-t)^{\beta-1}\dd t = \Gamma(\alpha)\Gamma(\beta)/\Gamma(\alpha+\beta)$ is the \emph{Beta function}, with $\Gamma(z) = \int_0^\infty t^{z-1}e^{-t}\dd t$, for $z > 0$, the \emph{Gamma function}. The factor $1/B(\alpha,\beta)$ does not depend on $\theta$; it only makes $p(\theta)$ integrate to $1$. Thus $p(\theta) \propto \theta^{\alpha-1}(1-\theta)^{\beta-1}$. For example, for $\alpha = 1$ and $\beta = 1$ we have $B(1,1) = 1$, so $p(\theta) = 1$ for $0 < \theta < 1$. This is,
 \begin{equation}
 p(\theta) = \operatorname{Beta}(\theta \mid 1, 1) = \operatorname{Uniform}(0,1).
 \end{equation}
@@ -394,11 +398,11 @@ p(\tilde y \mid y) &= \int_0^\infty \frac{\theta^{\tilde y}e^{-\theta}}{\tilde y
 \end{aligned}
 \end{equation}
 for $\tilde y = 0, 1, 2, \dots$, using $\int_0^\infty \theta^{a-1}e^{-b\theta}\dd\theta = \Gamma(a)/b^{a}$. This is a negative binomial distribution, $\tilde y \mid y \sim \operatorname{NegBin}\big(\alpha_n,\ \beta_n/(\beta_n+1)\big)$.
-\item By the laws of total expectation and total variance, with $\E[\tilde y \mid \theta] = \Var(\tilde y \mid \theta) = \theta$,
+\item We average over the posterior, using the law of total expectation~\eqref{eq:total-expectation} and the law of total variance~\eqref{eq:total-variance-posterior} without covariates. With $\E[\tilde y \mid \theta] = \Var(\tilde y \mid \theta) = \theta$,
 \begin{equation}
 \begin{aligned}
-\E[\tilde y \mid y] &= \E\big[\E[\tilde y \mid \theta] \,\big|\, y\big] = \E[\theta \mid y] = \frac{\alpha_n}{\beta_n},\\
-\Var(\tilde y \mid y) &= \E\big[\Var(\tilde y \mid \theta) \,\big|\, y\big] + \Var\big(\E[\tilde y \mid \theta] \,\big|\, y\big)
+\E[\tilde y \mid y] &= \E_{\theta \mid y}\big[\E[\tilde y \mid \theta]\big] = \E[\theta \mid y] = \frac{\alpha_n}{\beta_n},\\
+\Var(\tilde y \mid y) &= \E_{\theta \mid y}\big[\Var(\tilde y \mid \theta)\big] + \Var_{\theta \mid y}\big(\E[\tilde y \mid \theta]\big)
 = \frac{\alpha_n}{\beta_n} + \frac{\alpha_n}{\beta_n^2} = \new{\frac{\alpha_n(\beta_n+1)}{\beta_n^2}}.
 \end{aligned}
 \end{equation}
@@ -496,7 +500,7 @@ The first factor depends on $\tilde y$, so it must be kept: we want a distributi
 \end{equation}
 since $\tilde y_i = \theta + \varepsilon_i$ with $\theta \mid y \sim \Normal(\mu_n, \tau_n^2)$ shared by all new observations and $\varepsilon_i \sim \Normal(0, \sigma^2)$ independent. Also,
 \begin{equation}
-\E[\tilde y \mid y] = \E\big[\E[\tilde y \mid \theta, y] \mid y\big],
+\E[\tilde y \mid y] = \E_{\theta \mid y}\big[\E[\tilde y \mid \theta]\big],
 \end{equation}
 \begin{equation}
 \E[\tilde y \mid y] = \int \tilde y\left(\int p(\tilde y \mid \theta)\,p(\theta \mid y)\dd\theta\right)\dd\tilde y
