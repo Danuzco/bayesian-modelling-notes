@@ -9,7 +9,7 @@
 - Covariates and regression models
 - Prior and posterior predictive distributions
 - Bayesian modelling as a design problem
-- Conjugate priors: Beta–Binomial; Gaussian–Gaussian with known variance; known mean (inverse-gamma); unknown mean and variance (Normal–Inv-χ²)
+- Conjugate priors: Beta–Binomial; Gaussian–Gaussian with known variance; known mean (inverse-gamma); unknown mean and variance (normal-inverse-gamma)
 - The exponential family and its conjugate priors
 - Multivariate normal model with known covariance, and its posterior predictive
 - Linear Gaussian systems

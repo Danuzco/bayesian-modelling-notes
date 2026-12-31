@@ -418,68 +418,38 @@ p(y_i \mid \theta) = \frac{1}{\sqrt{2\pi\sigma^2}}\exp\left(-\frac{1}{2\sigma^2}
 \end{equation}
 and assuming that $y_1, \dots, y_n$ are conditionally independent given $\theta$, then
 \begin{equation}
-\begin{aligned}
-p(y \mid \theta) &= \prod_{i=1}^{n} p(y_i \mid \theta) = \new{\frac{1}{(2\pi\sigma^2)^{n/2}}}\exp\left(-\frac{1}{2\sigma^2}\new{\sum_{i=1}^{n}}(y_i - \theta)^2\right)
-\propto \exp\left(-\frac{1}{2\sigma^2}\sum_{i=1}^{n}(y_i - \theta)^2\right)\\
-&= \exp\left(-\frac{1}{2\sigma^2}\sum_{i=1}^{n}\new{(y_i^2 - 2\theta y_i + \theta^2)}\right)
-= \exp\left(-\frac{1}{2\sigma^2}\sum_{i=1}^{n}y_i^2 + \frac{2\theta}{2\sigma^2}\,\new{n\,\frac1n}\sum_{i=1}^{n}y_i - \frac{1}{2\sigma^2}\theta^2 \new{n}\right)\\
-&= \exp\left(-\frac{1}{2\sigma^2}\sum_{i} y_i^2\right)\times\exp\left(\frac{\theta n\new{\bar y}}{\sigma^2} - \frac{1}{2\sigma^2}\theta^2 n\right)
-\propto \exp\left(\new{\frac{n}{2\sigma^2}}\left(2\theta\bar y - \theta^2\right)\right)\\
-&= \exp\left(-\frac{n}{2\sigma^2}\left(\theta^2 - 2\theta\bar y \new{{}+ \bar y^2 - \bar y^2}\right)\right)
-= \exp\left(-\frac{n}{2\sigma^2}\new{(\theta - \bar y)^2} + \frac{\bar y^2 n}{2\sigma^2}\right)\\
-&= \exp\left(-\frac{n}{2\sigma^2}(\theta - \bar y)^2\right)\new{\exp\left(\frac{n\bar y^2}{2\sigma^2}\right)}
-\propto \exp\left(-\frac{n}{2\sigma^2}(\theta - \bar y)^2\right).
-\end{aligned}
-\end{equation}
-So
-\begin{equation}
-p(y \mid \theta) \propto \exp\left(-\frac{n}{2\sigma^2}(\theta - \bar y)^2\right).
+p(y \mid \theta) = \prod_{i=1}^{n} p(y_i \mid \theta) = \frac{1}{(2\pi\sigma^2)^{n/2}}\exp\left[-\frac{1}{2\sigma^2}\sum_{i=1}^{n}(y_i - \theta)^2\right]
+\propto \exp\left[-\frac{1}{2\sigma^2}\sum_{i=1}^{n}(y_i - \theta)^2\right].
 \end{equation}
 Also, consider a Gaussian prior
 \begin{equation}
-p(\theta) = \frac{1}{(2\pi\tau_0^2)^{1/2}}\exp\left(-\frac{1}{2\tau_0^2}(\theta - \mu_0)^2\right),
-\qquad\text{which}\qquad
-p(\theta) \propto \exp\left(-\frac{1}{2\tau_0^2}(\theta - \mu_0)^2\right).
+p(\theta) = \frac{1}{(2\pi\tau_0^2)^{1/2}}\exp\left[-\frac{1}{2\tau_0^2}(\theta - \mu_0)^2\right]
+\propto \exp\left[-\frac{1}{2\tau_0^2}(\theta - \mu_0)^2\right].
 \end{equation}
 Then
 \begin{equation}
-p(y \mid \theta)\,p(\theta) \propto \exp\left[-\frac{n}{2\sigma^2}(\theta - \bar y)^2 - \frac{1}{2\tau_0^2}(\theta - \mu_0)^2\right].
+p(\theta \mid y) \propto p(y \mid \theta)\,p(\theta) \propto \exp\left[-\frac12\left(\frac{1}{\sigma^2}\sum_{i=1}^{n}(y_i - \theta)^2 + \frac{1}{\tau_0^2}(\theta - \mu_0)^2\right)\right].
 \end{equation}
-The exponent is
+Expanding the squares, the sum in the parentheses is
 \begin{equation}
 \begin{aligned}
-&-\frac{n}{2\sigma^2}(\theta^2 - 2\theta\bar y + \bar y^2) - \frac{1}{2\tau_0^2}(\theta^2 - 2\theta\mu_0 + \mu_0^2)\\
-&= -\frac12\left[\theta^2\new{\left(\frac{n}{\sigma^2} + \frac{1}{\tau_0^2}\right)} - 2\theta\new{\left(\frac{\bar y n}{\sigma^2} + \frac{\mu_0}{\tau_0^2}\right)} + \bar y^2\frac{n}{\sigma^2} + \frac{\mu_0^2}{\tau_0^2}\right].
+&\frac{1}{\sigma^2}\sum_{i=1}^{n}(y_i^2 - 2y_i\theta + \theta^2) + \frac{1}{\tau_0^2}(\theta^2 - 2\mu_0\theta + \mu_0^2)\\
+&= \theta^2\underbrace{\left(\frac{n}{\sigma^2} + \frac{1}{\tau_0^2}\right)}_{\new{1/\tau_n^2}} - 2\theta\left(\frac{\sum_{i=1}^{n} y_i}{\sigma^2} + \frac{\mu_0}{\tau_0^2}\right) + C\\
+&= \frac{1}{\tau_n^2}\Bigg[\theta^2 - 2\theta\,\underbrace{\tau_n^2\left(\frac{n\bar y}{\sigma^2} + \frac{\mu_0}{\tau_0^2}\right)}_{\new{\mu_n}}\Bigg] + C\\
+&= \frac{1}{\tau_n^2}(\theta - \mu_n)^2 - \frac{\mu_n^2}{\tau_n^2} + C,
 \end{aligned}
 \end{equation}
-The bracket equals
-\begin{equation}
-\underbrace{\left(\frac{n}{\sigma^2} + \frac{1}{\tau_0^2}\right)}_{\new{1/\tau_n^2}}
-\Bigg[\theta^2 - 2\theta\underbrace{\frac{\frac{\mu_0}{\tau_0^2} + \frac{\bar y n}{\sigma^2}}{\new{\frac{n}{\sigma^2} + \frac{1}{\tau_0^2}}}}_{\new{\mu_n}}\Bigg]
-+ \underbrace{\left(\bar y^2\frac{n}{\sigma^2} + \frac{\mu_0^2}{\tau_0^2}\right)}_{\new{C}}.
-\end{equation}
-Bringing back the $-\frac12$:
-\begin{equation}
--\frac{1}{2\tau_n^2}\left(\theta^2 - 2\theta\mu_n \new{{}+ \mu_n^2}\right) \new{{}+ \frac{\mu_n^2}{2\tau_n^2}} - \frac12 C
-= -\frac{1}{2\tau_n^2}\new{(\theta - \mu_n)^2} + \new{K}.
-\end{equation}
-Then
-\begin{equation}
-p(y \mid \theta)\,p(\theta) \propto \exp\left(-\frac{1}{2\tau_n^2}(\theta - \mu_n)^2\right)\times\exp(K)
-\ \Rightarrow\
-p(y \mid \theta)\,p(\theta) \propto \exp\left[-\frac{1}{2\tau_n^2}(\theta - \mu_n)^2\right].
-\end{equation}
-Since $p(\theta \mid y) \propto p(y \mid \theta)\,p(\theta)$,
+where $\bar y$ is the sample mean, so that $\sum_{i=1}^{n} y_i = n\bar y$, and $C$ contains the terms that do not depend on $\theta$. Thus
 \begin{equation}
 p(\theta \mid y) \propto \exp\left[-\frac{1}{2\tau_n^2}(\theta - \mu_n)^2\right],
 \qquad
 \theta \mid y \sim \Normal(\mu_n, \tau_n^2),
 \end{equation}
-with
+where
 \begin{equation}
-\frac{1}{\tau_n^2} = \frac{n}{\sigma^2} + \frac{1}{\tau_0^2},
-\qquad
-\mu_n = \frac{\frac{\mu_0}{\tau_0^2} + \frac{\bar y n}{\sigma^2}}{\frac{n}{\sigma^2} + \frac{1}{\tau_0^2}}.
+\frac{1}{\tau_n^2} = \frac{n}{\sigma^2} + \frac{1}{\tau_0^2}
+\qquad\text{and}\qquad
+\mu_n = \tau_n^2\left(\frac{n\bar y}{\sigma^2} + \frac{\mu_0}{\tau_0^2}\right).
 \end{equation}
 Thus
 \begin{equation}
@@ -555,6 +525,18 @@ Therefore
 \begin{equation}
 \boxed{\tilde y \mid y \sim \Normal\left(\mu_n\mathbf{1}_m,\ \sigma^2 I_m + \tau_n^2\,\mathbf{1}_m\mathbf{1}_m^{\top}\right).}
 \end{equation}
+In matrix form,
+\begin{equation}
+\begin{pmatrix} \tilde y_1 \\ \tilde y_2 \\ \vdots \\ \tilde y_m \end{pmatrix} \Bigg|\; y \;\sim\; \Normal\left(
+\begin{pmatrix} \mu_n \\ \mu_n \\ \vdots \\ \mu_n \end{pmatrix},\
+\begin{pmatrix}
+\sigma^2 + \tau_n^2 & \tau_n^2 & \cdots & \tau_n^2 \\
+\tau_n^2 & \sigma^2 + \tau_n^2 & \cdots & \tau_n^2 \\
+\vdots & \vdots & \ddots & \vdots \\
+\tau_n^2 & \tau_n^2 & \cdots & \sigma^2 + \tau_n^2
+\end{pmatrix}
+\right).
+\end{equation}
 Each new observation has variance $\sigma^2 + \tau_n^2$. The entries of $S$ outside the diagonal are the covariances, and they are all $\tau_n^2$ because the new observations share the same unknown $\theta$.
 
 %-----------------------------------------------------
@@ -573,14 +555,14 @@ p(y \mid \sigma^2) = \frac{1}{(2\pi\sigma^2)^{n/2}}\exp\left(-\frac{1}{2\sigma^2
 v = \frac1n\sum_{i=1}^{n}(y_i - \theta)^2.
 \end{equation}
 The appropriate prior for this is the \emph{inverse-gamma distribution}
-\begin{equation}
+\begin{equation}\label{eq:inverse-gamma}
 p(\phi) = \frac{\beta^\alpha}{\Gamma(\alpha)}\phi^{-(\alpha+1)}e^{-\beta/\phi}, \qquad \phi > 0,
 \end{equation}
 with
 \begin{equation}
 \E[\phi] = \frac{\beta}{\alpha - 1}\ (\alpha > 1), \qquad \Var(\phi) = \frac{\beta^2}{(\alpha-1)^2(\alpha-2)}\ (\alpha > 2).
 \end{equation}
-Setting $\phi = \sigma^2$ we obtain
+We use this distribution as the prior for $\sigma^2$, so $\phi = \sigma^2$ and
 \begin{equation}
 p(\sigma^2) \propto (\sigma^2)^{-(\alpha+1)}e^{-\beta/\sigma^2}.
 \end{equation}
@@ -634,9 +616,17 @@ If $m = 1$:
 \begin{equation}
 p(\tilde y \mid y) = \frac{1}{(2\pi)^{1/2}}\frac{(\beta')^{\alpha'}\,\Gamma(\frac12 + \alpha')}{\Gamma(\alpha')\left[\beta' + \frac12(\tilde y_1 - \theta)^2\right]^{\frac12 + \alpha'}}.
 \end{equation}
-This is a $t$-Student distribution with $2\alpha'$ degrees of freedom, with
+Taking $\beta'$ out of the bracket, and since $(\beta')^{\alpha'}/(\beta')^{\frac12 + \alpha'} = 1/\sqrt{\beta'}$,
 \begin{equation}
-\E[\tilde y \mid y] = \theta, \qquad \Var[\tilde y \mid y] = \frac{\beta'}{\alpha' - 1}.
+p(\tilde y \mid y) = \frac{\Gamma(\alpha' + \frac12)}{\Gamma(\alpha')\sqrt{2\pi\beta'}}\left[1 + \frac{(\tilde y_1 - \theta)^2}{2\beta'}\right]^{-\left(\alpha' + \frac12\right)}.
+\end{equation}
+This is a \emph{$t$-Student distribution}. With $\nu$ degrees of freedom, centre $\theta$ and scale $s$, its density is
+\begin{equation}
+\frac{\Gamma\left(\frac{\nu+1}{2}\right)}{\Gamma\left(\frac{\nu}{2}\right)\sqrt{\nu\pi s^2}}\left[1 + \frac{(\tilde y_1 - \theta)^2}{\nu s^2}\right]^{-\frac{\nu+1}{2}},
+\end{equation}
+so in our case $\nu = 2\alpha'$ and $s^2 = \beta'/\alpha'$. Its mean is $\theta$ (if $\nu > 1$) and its variance is $s^2\,\nu/(\nu - 2)$ (if $\nu > 2$). Therefore
+\begin{equation}
+\E[\tilde y \mid y] = \theta\ \left(\alpha' > \tfrac12\right), \qquad \Var[\tilde y \mid y] = \frac{\beta'}{\alpha' - 1}\ (\alpha' > 1).
 \end{equation}
 
 %-----------------------------------------------------
@@ -651,13 +641,13 @@ p(\mu, \sigma^2) = p(\mu \mid \sigma^2)\,p(\sigma^2)
 \end{equation}
 and choose
 \begin{equation}
-\mu \mid \sigma^2 \sim \Normal(\mu_0, \sigma^2/\kappa_0), \qquad \sigma^2 \sim \text{Inv-}\chi^2(\nu_0, \sigma_0^2).
+\mu \mid \sigma^2 \sim \Normal(\mu_0, \sigma^2/\kappa_0), \qquad \sigma^2 \sim \operatorname{InvGamma}(\alpha, \beta),
 \end{equation}
-This is
+where $\operatorname{InvGamma}(\alpha, \beta)$ is the inverse-gamma distribution~\eqref{eq:inverse-gamma}. This is
 \begin{equation}
 p(\mu \mid \sigma^2) = \left(\frac{\kappa_0}{2\pi\sigma^2}\right)^{1/2}\exp\left(-\frac{\kappa_0(\mu - \mu_0)^2}{2\sigma^2}\right),
 \qquad
-p(\sigma^2) \propto (\sigma^2)^{-(\nu_0/2 + 1)}\exp\left(-\frac{\nu_0\sigma_0^2}{2\sigma^2}\right),
+p(\sigma^2) \propto (\sigma^2)^{-(\alpha + 1)}\exp\left(-\frac{\beta}{\sigma^2}\right),
 \end{equation}
 knowing that
 \begin{equation}
@@ -665,8 +655,9 @@ knowing that
 \end{equation}
 Together,
 \begin{equation}
-p(\mu, \sigma^2) = \text{N-Inv-}\chi^2\left(\mu, \sigma^2 \,\Big|\, \mu_0, \frac{\sigma_0^2}{\kappa_0}; \nu_0, \sigma_0^2\right).
+p(\mu, \sigma^2) = \Normal\left(\mu \mid \mu_0, \sigma^2/\kappa_0\right)\operatorname{InvGamma}\left(\sigma^2 \mid \alpha, \beta\right),
 \end{equation}
+which is called the \emph{normal-inverse-gamma distribution}.
 
 \paragraph{Likelihood.} With $\theta = (\mu, \sigma^2)$,
 \begin{equation}
@@ -679,22 +670,51 @@ s^2 = \frac{1}{n-1}\sum_{i=1}^{n}(y_i - \bar y)^2
 \end{equation}
 is the sampling variance.
 
-\paragraph{Posterior.} $p(\mu, \sigma^2 \mid y) \propto p(y \mid \mu, \sigma^2)\,p(\mu, \sigma^2)$, giving
+\paragraph{Posterior.} Multiplying the likelihood by the prior,
 \begin{equation}
-p(\mu, \sigma^2 \mid y) = \text{N-Inv-}\chi^2\left(\mu, \sigma^2 \,\Big|\, \mu_n, \frac{\sigma_n^2}{\kappa_n}; \nu_n, \sigma_n^2\right),
+\begin{aligned}
+p(\mu, \sigma^2 \mid y) &\propto p(y \mid \mu, \sigma^2)\,p(\mu, \sigma^2)\\
+&\propto \frac{1}{(\sigma^2)^{n/2}}\frac{1}{(\sigma^2)^{1/2}}\frac{1}{(\sigma^2)^{\alpha + 1}}\exp\left[-\frac{1}{2\sigma^2}\left((n-1)s^2 + n(\bar y - \mu)^2 + \kappa_0(\mu - \mu_0)^2 + 2\beta\right)\right].
+\end{aligned}
+\end{equation}
+Expanding the squares, the terms with $\mu$ are
+\begin{equation}
+\begin{aligned}
+n(\bar y - \mu)^2 + \kappa_0(\mu - \mu_0)^2
+&= \mu^2\underbrace{(\kappa_0 + n)}_{\new{\kappa_n}} - 2\mu\,(\kappa_0\mu_0 + n\bar y) + \kappa_0\mu_0^2 + n\bar y^2\\
+&= \kappa_n\Bigg[\mu^2 - 2\mu\,\underbrace{\frac{\kappa_0\mu_0 + n\bar y}{\kappa_n}}_{\new{\mu_n}}\Bigg] + \kappa_0\mu_0^2 + n\bar y^2\\
+&= \kappa_n(\mu - \mu_n)^2 - \kappa_n\mu_n^2 + \kappa_0\mu_0^2 + n\bar y^2.
+\end{aligned}
+\end{equation}
+The last three terms do not depend on $\mu$, but we cannot drop them because they are divided by $\sigma^2$, which is also unknown. Since $\kappa_n\mu_n^2 = (\kappa_0\mu_0 + n\bar y)^2/(\kappa_0 + n)$, they are
+\begin{equation}
+\frac{(\kappa_0 + n)(\kappa_0\mu_0^2 + n\bar y^2) - (\kappa_0\mu_0 + n\bar y)^2}{\kappa_0 + n}
+= \frac{\kappa_0 n\left(\bar y^2 - 2\bar y\mu_0 + \mu_0^2\right)}{\kappa_0 + n}
+= \frac{\kappa_0 n}{\kappa_0 + n}(\bar y - \mu_0)^2.
+\end{equation}
+Substituting, and separating the factor with $\mu$ from the rest,
+\begin{equation}\label{eq:nig-factors}
+\begin{aligned}
+p(\mu, \sigma^2 \mid y) \propto{}& \underbrace{\frac{1}{(\sigma^2)^{1/2}}\exp\left[-\frac{\kappa_n(\mu - \mu_n)^2}{2\sigma^2}\right]}_{\propto\ \Normal(\mu \,\mid\, \mu_n,\, \sigma^2/\kappa_n)}\\
+&\times\underbrace{(\sigma^2)^{-(\new{\alpha + \frac n2} + 1)}\exp\left[-\frac{1}{\sigma^2}\left(\new{\beta + \frac12(n-1)s^2 + \frac12\,\frac{\kappa_0 n}{\kappa_0 + n}(\bar y - \mu_0)^2}\right)\right]}_{\propto\ \operatorname{InvGamma}(\sigma^2 \,\mid\, \alpha_n,\, \beta_n)}.
+\end{aligned}
+\end{equation}
+Therefore
+\begin{equation}
+p(\mu, \sigma^2 \mid y) = \Normal\left(\mu \mid \mu_n, \sigma^2/\kappa_n\right)\operatorname{InvGamma}\left(\sigma^2 \mid \alpha_n, \beta_n\right),
 \end{equation}
 with
 \begin{equation}
 \begin{aligned}
 \mu_n &= \left(\frac{\kappa_0}{\kappa_0 + n}\right)\mu_0 + \frac{n}{\kappa_0 + n}\bar y \qquad\text{(weighted average)},\\
 \kappa_n &= \kappa_0 + n,\\
-\nu_n &= \nu_0 + n,\\
-\nu_n\sigma_n^2 &= \nu_0\sigma_0^2 + (n-1)s^2 + \left(\frac{\kappa_0 n}{\kappa_0 + n}\right)(\bar y - \mu_0)^2.
+\alpha_n &= \alpha + \frac n2,\\
+\beta_n &= \beta + \frac12(n-1)s^2 + \frac12\left(\frac{\kappa_0 n}{\kappa_0 + n}\right)(\bar y - \mu_0)^2.
 \end{aligned}
 \end{equation}
 Then,
 \begin{equation}
-\mu \mid \sigma^2, y \sim \Normal(\mu_n, \sigma^2/\kappa_n), \qquad \sigma^2 \mid y \sim \text{Inv-}\chi^2(\nu_n, \sigma_n^2).
+\mu \mid \sigma^2, y \sim \Normal(\mu_n, \sigma^2/\kappa_n), \qquad \sigma^2 \mid y \sim \operatorname{InvGamma}(\alpha_n, \beta_n).
 \end{equation}
 
 \paragraph{Posterior predictive.}
@@ -712,26 +732,16 @@ Since $\int \tilde y\,p(\tilde y \mid \mu, \sigma^2)\dd\tilde y = \mu$,
 \end{equation}
 
 \paragraph{Marginal posterior of $\mu$.}
-From the likelihood and the prior,
+Collecting the powers of $\sigma^2$ and the exponents in \eqref{eq:nig-factors},
 \begin{equation}
-\begin{aligned}
-p(y \mid \mu, \sigma^2) &= \frac{1}{(2\pi\sigma^2)^{n/2}}\exp\left(-\frac{1}{2\sigma^2}\left[(n-1)s^2 + n(\bar y - \mu)^2\right]\right),\\
-p(\mu, \sigma^2) &\propto \left(\frac{\kappa_0}{2\pi\sigma^2}\right)^{1/2}\exp\left(-\frac{\kappa_0(\mu - \mu_0)^2}{2\sigma^2}\right)\times(\sigma^2)^{-(\nu_0/2 + 1)}\exp\left(-\frac{\nu_0\sigma_0^2}{2\sigma^2}\right),
-\end{aligned}
+p(\mu, \sigma^2 \mid y) = \new{K}(\sigma^2)^{-(\new{\alpha_n + \frac12} + 1)}\exp\left[-\frac{1}{\sigma^2}\left(\new{\beta_n + \frac{\kappa_n}{2}(\mu - \mu_n)^2}\right)\right]
+= K(\sigma^2)^{-(\new{A}+1)}\exp\left(-\frac{\new{B}}{\sigma^2}\right),
 \end{equation}
-we get
+where $K$ is the normalization constant and
 \begin{equation}
-p(\mu, \sigma^2 \mid y) \propto \frac{1}{(\sigma^2)^{n/2}}\frac{1}{(\sigma^2)^{1/2}}\frac{1}{(\sigma^2)^{(\nu_0/2 + 1)}}\exp\left(-\frac{\new{B}}{\sigma^2}\right)
-= (\sigma^2)^{\new{-(\frac{\nu_0}{2} + \frac n2 + \frac12 + 1)}}\exp\left(-\frac{B}{\sigma^2}\right),
-\end{equation}
-\begin{equation}
-p(\mu, \sigma^2 \mid y) = \new{K}(\sigma^2)^{-(\new{A}+1)}\exp\left(-\frac{B}{\sigma^2}\right),
-\end{equation}
-with
-\begin{equation}
-A = \frac{\nu_0 + n + 1}{2} = \frac{\nu_n + 1}{2},
+A = \alpha_n + \frac12,
 \qquad
-B = \frac12\left[\nu_n\sigma_n^2 + \kappa_n(\mu - \mu_n)^2\right].
+B = \beta_n + \frac{\kappa_n}{2}(\mu - \mu_n)^2.
 \end{equation}
 Then
 \begin{equation}
@@ -742,7 +752,7 @@ Then
 \end{equation}
 so
 \begin{equation}
-p(\mu \mid y) \propto \new{\Gamma\left(\frac{\nu_n + 1}{2}\right)}\new{\left[1 + \frac{\kappa_n(\mu - \mu_n)^2}{\nu_n\sigma_n^2}\right]^{-\frac{\nu_n + 1}{2}}}.
+p(\mu \mid y) \propto \new{\Gamma\left(\alpha_n + \frac12\right)}\new{\left[1 + \frac{\kappa_n(\mu - \mu_n)^2}{2\beta_n}\right]^{-\left(\alpha_n + \frac12\right)}}.
 \end{equation}
 
 %=====================================================
