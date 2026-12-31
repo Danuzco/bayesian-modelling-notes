@@ -385,8 +385,8 @@ This is the kernel of a Gamma density, so $p(\theta \mid y) = \operatorname{Gamm
 The posterior is in the same family as the prior, so the Gamma prior is conjugate to the Poisson likelihood.
 \item For a $\operatorname{Gamma}(a, b)$ density the mean is $a/b$ and the variance $a/b^2$, so
 \begin{equation}
-\E[\theta \mid y] = \frac{\alpha + \sum_i y_i}{\beta + n}, \qquad
-\Var(\theta \mid y) = \frac{\alpha + \sum_i y_i}{(\beta + n)^2}.
+\E[\theta \mid y] = \frac{\alpha_n}{\beta_n}, \qquad
+\Var(\theta \mid y) = \frac{\alpha_n}{\beta_n^2}.
 \end{equation}
 \item Integrating the Poisson likelihood of $\tilde y$ against the posterior,
 \begin{equation}
@@ -402,8 +402,8 @@ for $\tilde y = 0, 1, 2, \dots$, using $\int_0^\infty \theta^{a-1}e^{-b\theta}\d
 \begin{equation}
 \begin{aligned}
 \E[\tilde y \mid y] &= \E_{\theta \mid y}\big[\E[\tilde y \mid \theta]\big] = \E[\theta \mid y] = \frac{\alpha_n}{\beta_n},\\
-\Var(\tilde y \mid y) &= \E_{\theta \mid y}\big[\Var(\tilde y \mid \theta)\big] + \Var_{\theta \mid y}\big(\E[\tilde y \mid \theta]\big)
-= \frac{\alpha_n}{\beta_n} + \frac{\alpha_n}{\beta_n^2} = \new{\frac{\alpha_n(\beta_n+1)}{\beta_n^2}}.
+\Var(\tilde y \mid y) &= \E_{\theta \mid y}\big[\Var(\tilde y \mid \theta)\big] + \Var_{\theta \mid y}\big(\E[\tilde y \mid \theta]\big)\\
+&= \E[\theta \mid y] + \Var(\theta \mid y) = \frac{\alpha_n}{\beta_n} + \frac{\alpha_n}{\beta_n^2} = \new{\frac{\alpha_n(\beta_n+1)}{\beta_n^2}}.
 \end{aligned}
 \end{equation}
 The predictive variance is larger than its mean, unlike a Poisson: the extra $\alpha_n/\beta_n^2$ is our remaining uncertainty about $\theta$.
@@ -487,30 +487,75 @@ Thus
 \end{equation}
 
 \paragraph{Posterior predictive distribution.}
+For $m$ new observations $\tilde y = (\tilde y_1, \dots, \tilde y_m)^{\top}$,
 \begin{equation}
 p(\tilde y \mid y) = \int p(\tilde y \mid \theta, y)\,p(\theta \mid y)\dd\theta = \int p(\tilde y \mid \theta)\,p(\theta \mid y)\dd\theta.
 \end{equation}
-With $m$ the new number of observations and $\bar{\tilde y}$ their mean, the same split $\sum_i(\tilde y_i - \theta)^2 = \sum_i(\tilde y_i - \bar{\tilde y})^2 + m(\bar{\tilde y} - \theta)^2$ used for the likelihood gives
+We can avoid this integral. The integrand is the joint distribution of $\tilde y$ and $\theta$ given $y$, which can also be factorised the other way,
 \begin{equation}
-p(\tilde y \mid y) \propto \exp\left(-\frac{1}{2\sigma^2}\sum_{i=1}^{m}(\tilde y_i - \bar{\tilde y})^2\right)\int \exp\left(-\frac{m}{2\sigma^2}(\theta - \bar{\tilde y})^2\right)\exp\left(-\frac{1}{2\tau_n^2}(\theta - \mu_n)^2\right)\dd\theta.
+p(\tilde y \mid \theta)\,p(\theta \mid y) = p(\tilde y, \theta \mid y) = p(\theta \mid \tilde y, y)\,p(\tilde y \mid y),
 \end{equation}
-The first factor depends on $\tilde y$, so it must be kept: we want a distribution over $\tilde y$, and only factors free of $\tilde y$ can go into the proportionality constant. Every factor is the exponential of a quadratic in $(\tilde y, \theta)$, and integrating $\theta$ out of a joint Gaussian leaves a Gaussian, so $p(\tilde y \mid y)$ is a (multivariate) Normal. Its moments are, with $\mathbf{1}$ the vector of $m$ ones,
+so
 \begin{equation}
-\tilde y \mid y \sim \Normal\left(\mu_n\mathbf{1},\ \sigma^2 I_m + \tau_n^2\,\mathbf{1}\mathbf{1}^{\top}\right),
+\boxed{p(\tilde y \mid y) = \frac{p(\tilde y \mid \theta)\,p(\theta \mid y)}{p(\theta \mid \tilde y, y)}.}
 \end{equation}
-since $\tilde y_i = \theta + \varepsilon_i$ with $\theta \mid y \sim \Normal(\mu_n, \tau_n^2)$ shared by all new observations and $\varepsilon_i \sim \Normal(0, \sigma^2)$ independent. Also,
+We already know the numerator. The denominator is the posterior after seeing $m$ more observations. It is proportional, as a function of $\theta$, to $p(\tilde y \mid \theta)\,p(\theta \mid y)$, so it follows from the same calculation as before, now with $p(\theta \mid y)$ as the prior and $\tilde y$ as the data:
+\begin{equation}\label{eq:updated-posterior}
+\theta \mid \tilde y, y \sim \Normal(\mu_{n+m}, \tau_{n+m}^2), \qquad
+\frac{1}{\tau_{n+m}^2} = \frac{m}{\sigma^2} + \frac{1}{\tau_n^2}, \qquad
+\frac{\mu_{n+m}}{\tau_{n+m}^2} = \frac{\sum_{i=1}^{m}\tilde y_i}{\sigma^2} + \frac{\mu_n}{\tau_n^2}.
+\end{equation}
+Substituting the three densities,
 \begin{equation}
-\E[\tilde y \mid y] = \E_{\theta \mid y}\big[\E[\tilde y \mid \theta]\big],
+p(\tilde y \mid y) = \frac{1}{(2\pi\sigma^2)^{m/2}}\,\frac{\tau_{n+m}}{\tau_n}\exp\left[-\frac12\left(\sum_{i=1}^{m}\frac{(\tilde y_i - \theta)^2}{\sigma^2} + \frac{(\theta - \mu_n)^2}{\tau_n^2} - \frac{(\theta - \mu_{n+m})^2}{\tau_{n+m}^2}\right)\right].
 \end{equation}
+The left-hand side does not depend on $\theta$, so $\theta$ must cancel. Indeed, the terms with $\theta^2$ and with $\theta$ are
 \begin{equation}
-\E[\tilde y \mid y] = \int \tilde y\left(\int p(\tilde y \mid \theta)\,p(\theta \mid y)\dd\theta\right)\dd\tilde y
-= \int p(\theta \mid y)\underbrace{\int \tilde y\,p(\tilde y \mid \theta)\dd\tilde y}_{\theta}\dd\theta
-= \mu_n.
+\theta^2\underbrace{\left(\frac{m}{\sigma^2} + \frac{1}{\tau_n^2} - \frac{1}{\tau_{n+m}^2}\right)}_{0}
+- 2\theta\underbrace{\left(\frac{\sum_{i=1}^{m}\tilde y_i}{\sigma^2} + \frac{\mu_n}{\tau_n^2} - \frac{\mu_{n+m}}{\tau_{n+m}^2}\right)}_{0},
 \end{equation}
-For $m = 1$,
+and what is left is
+\begin{equation}\label{eq:predictive-exponent}
+p(\tilde y \mid y) = \frac{1}{(2\pi\sigma^2)^{m/2}}\,\frac{\tau_{n+m}}{\tau_n}\exp\left[-\frac12\left(\frac{\sum_{i=1}^{m}\tilde y_i^2}{\sigma^2} + \frac{\mu_n^2}{\tau_n^2} - \frac{\mu_{n+m}^2}{\tau_{n+m}^2}\right)\right].
+\end{equation}
+The exponent is quadratic in $\tilde y$, so $\tilde y \mid y$ is Gaussian. Since $\tilde y$ is a vector, it has a covariance matrix $S$ instead of a single variance. To find $S$ and the mean $a$, we compare the exponent with that of a Gaussian,
 \begin{equation}
-\Var(\tilde y \mid y) = \sigma^2 + \tau_n^2.
+(\tilde y - a)^{\top}S^{-1}(\tilde y - a) = \tilde y^{\top}S^{-1}\tilde y - 2\,\tilde y^{\top}S^{-1}a + a^{\top}S^{-1}a.
 \end{equation}
+By \eqref{eq:updated-posterior}, the last term of the exponent in \eqref{eq:predictive-exponent} is
+\begin{equation}
+\frac{\mu_{n+m}^2}{\tau_{n+m}^2} = \tau_{n+m}^2\left(\frac{\sum_{i=1}^{m}\tilde y_i}{\sigma^2} + \frac{\mu_n}{\tau_n^2}\right)^2.
+\end{equation}
+Let $\mathbf{1}_m = (1, \dots, 1)^{\top}$ be the vector of $m$ ones, so that $\sum_i\tilde y_i^2 = \tilde y^{\top}\tilde y$ and $\left(\sum_i\tilde y_i\right)^2 = \tilde y^{\top}\mathbf{1}_m\mathbf{1}_m^{\top}\tilde y$. Expanding the square and collecting the terms with $\tilde y$, the exponent becomes
+\begin{equation}
+\frac{\sum_{i=1}^{m}\tilde y_i^2}{\sigma^2} + \frac{\mu_n^2}{\tau_n^2} - \frac{\mu_{n+m}^2}{\tau_{n+m}^2}
+= \tilde y^{\top}\underbrace{\left(\frac{1}{\sigma^2}I_m - \frac{\tau_{n+m}^2}{\sigma^4}\mathbf{1}_m\mathbf{1}_m^{\top}\right)}_{S^{-1}}\tilde y
+- 2\,\tilde y^{\top}\underbrace{\frac{\tau_{n+m}^2\,\mu_n}{\sigma^2\tau_n^2}\mathbf{1}_m}_{S^{-1}a}
++ \text{const}.
+\end{equation}
+To go from $S^{-1}$ to $S$, we use the \emph{Sherman--Morrison identity} (Murphy, 2012, Eq.~4.111): for an invertible matrix $M$ and two vectors $u$ and $v$,
+\begin{equation}
+\left(M + uv^{\top}\right)^{-1} = M^{-1} - \frac{M^{-1}uv^{\top}M^{-1}}{1 + v^{\top}M^{-1}u}.
+\end{equation}
+In our case, $M + uv^{\top} = S^{-1}$ with
+\begin{equation}
+M = \frac{1}{\sigma^2}I_m, \qquad u = -\frac{\tau_{n+m}^2}{\sigma^4}\mathbf{1}_m, \qquad v = \mathbf{1}_m,
+\end{equation}
+so that $M^{-1} = \sigma^2 I_m$. The numerator is $M^{-1}uv^{\top}M^{-1} = \sigma^4\,uv^{\top} = -\tau_{n+m}^2\,\mathbf{1}_m\mathbf{1}_m^{\top}$. For the denominator, since $\mathbf{1}_m^{\top}\mathbf{1}_m = m$, we have $v^{\top}M^{-1}u = \sigma^2\,v^{\top}u = -m\,\tau_{n+m}^2/\sigma^2$. Then
+\begin{equation}
+S = \sigma^2 I_m + \frac{\tau_{n+m}^2}{1 - m\,\tau_{n+m}^2/\sigma^2}\,\mathbf{1}_m\mathbf{1}_m^{\top}
+= \sigma^2 I_m + \frac{1}{\frac{1}{\tau_{n+m}^2} - \frac{m}{\sigma^2}}\,\mathbf{1}_m\mathbf{1}_m^{\top}
+= \sigma^2 I_m + \tau_n^2\,\mathbf{1}_m\mathbf{1}_m^{\top},
+\end{equation}
+where the last step uses \eqref{eq:updated-posterior}. With $S$ we get $a$:
+\begin{equation}
+a = S\,\frac{\tau_{n+m}^2\,\mu_n}{\sigma^2\tau_n^2}\mathbf{1}_m = (\sigma^2 + m\tau_n^2)\,\frac{\tau_{n+m}^2\,\mu_n}{\sigma^2\tau_n^2}\mathbf{1}_m = \mu_n\mathbf{1}_m.
+\end{equation}
+Therefore
+\begin{equation}
+\boxed{\tilde y \mid y \sim \Normal\left(\mu_n\mathbf{1}_m,\ \sigma^2 I_m + \tau_n^2\,\mathbf{1}_m\mathbf{1}_m^{\top}\right).}
+\end{equation}
+Each new observation has variance $\sigma^2 + \tau_n^2$. The entries of $S$ outside the diagonal are the covariances, and they are all $\tau_n^2$ because the new observations share the same unknown $\theta$.
 
 %-----------------------------------------------------
 \subsection{Known mean (unknown variance)}
