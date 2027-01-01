@@ -620,11 +620,11 @@ Taking $\beta'$ out of the bracket, and since $(\beta')^{\alpha'}/(\beta')^{\fra
 \begin{equation}
 p(\tilde y \mid y) = \frac{\Gamma(\alpha' + \frac12)}{\Gamma(\alpha')\sqrt{2\pi\beta'}}\left[1 + \frac{(\tilde y_1 - \theta)^2}{2\beta'}\right]^{-\left(\alpha' + \frac12\right)}.
 \end{equation}
-This is a \emph{$t$-Student distribution}. With $\nu$ degrees of freedom, centre $\theta$ and scale $s$, its density is
+This is a \emph{$t$-Student distribution}. With $\nu$ degrees of freedom, centre $\theta$ and scale $\gamma$, its density is
 \begin{equation}
-\frac{\Gamma\left(\frac{\nu+1}{2}\right)}{\Gamma\left(\frac{\nu}{2}\right)\sqrt{\nu\pi s^2}}\left[1 + \frac{(\tilde y_1 - \theta)^2}{\nu s^2}\right]^{-\frac{\nu+1}{2}},
+\frac{\Gamma\left(\frac{\nu+1}{2}\right)}{\Gamma\left(\frac{\nu}{2}\right)\sqrt{\nu\pi\gamma^2}}\left[1 + \frac{(\tilde y_1 - \theta)^2}{\nu\gamma^2}\right]^{-\frac{\nu+1}{2}},
 \end{equation}
-so in our case $\nu = 2\alpha'$ and $s^2 = \beta'/\alpha'$. Its mean is $\theta$ (if $\nu > 1$) and its variance is $s^2\,\nu/(\nu - 2)$ (if $\nu > 2$). Therefore
+so in our case $\nu = 2\alpha'$ and $\gamma^2 = \beta'/\alpha'$. Its mean is $\theta$ (if $\nu > 1$) and its variance is $\gamma^2\,\nu/(\nu - 2)$ (if $\nu > 2$). Therefore
 \begin{equation}
 \E[\tilde y \mid y] = \theta\ \left(\alpha' > \tfrac12\right), \qquad \Var[\tilde y \mid y] = \frac{\beta'}{\alpha' - 1}\ (\alpha' > 1).
 \end{equation}
