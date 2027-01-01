@@ -107,7 +107,7 @@ p(y \mid X, \theta) = \prod_{i=1}^{n} p(y_i \mid x_i, \theta) = \prod_{i=1}^{n} 
 There is one factor per patient, and each factor contains all the covariates of that patient.
 
 %=====================================================
-\subsection{Laws of total expectation and total variance}
+\subsection{Laws of total expectation and total variance}\label{sec:total-laws}
 The parameters $\theta$ are unknown, so we often need the mean and the variance of an outcome after averaging over $\theta$. In this section $Y$ is a single outcome (a number), and a subscript on $\E$ or $\Var$ says which variable we average over.
 
 \textbf{Law of total expectation.} For any function $g$,
@@ -850,17 +850,17 @@ For a population of size $N$, we can find $\Sigma$ as
 \begin{equation}
 \Sigma = \frac1N\sum_{i=1}^{N}(y_i - \mu)(y_i - \mu)^{\top},
 \qquad
-\hat\mu = \frac1N\sum_{i=1}^{N}y_i.
+\mu = \frac1N\sum_{i=1}^{N}y_i.
 \end{equation}
 For a sample of size $n$,
 \begin{equation}
-\hat\Sigma = \frac{1}{n-1}\sum_{i=1}^{n}(y_i - \hat\mu)(y_i - \hat\mu)^{\top}.
+\hat\Sigma = \frac{1}{n-1}\sum_{i=1}^{n}(y_i - \bar y)(y_i - \bar y)^{\top},
 \end{equation}
-For $n$ iid observations $y_1, \dots, y_n \in \R^D$, the likelihood is
+where $\bar y = \frac1n\sum_{i=1}^{n}y_i$ is the sample mean.
+
+For $n$ iid observations $y_1, \dots, y_n \in \R^D$, which we write as $y_{1:n}$, the likelihood is
 \begin{equation}
-p(y_1, \dots, y_n \mid \mu, \Sigma) \propto |\Sigma|^{-n/2}\exp\left[-\frac12\sum_{i=1}^{n}(y_i - \mu)^{\top}\Sigma^{-1}(y_i - \mu)\right],
-\qquad
-\hat\mu = \frac1n\sum_{i=1}^{n}y_i.
+p(y_{1:n} \mid \mu, \Sigma) \propto |\Sigma|^{-n/2}\exp\left[-\frac12\sum_{i=1}^{n}(y_i - \mu)^{\top}\Sigma^{-1}(y_i - \mu)\right].
 \end{equation}
 
 To find $\Sigma^{-1}$ we can find the spectral decomposition of $\Sigma$ as
@@ -877,112 +877,79 @@ Indeed,
 \end{equation}
 with $I$ the $D\times D$ identity matrix.
 
-Notice that, in
-\begin{equation}
-\sum_{i=1}^{n}(y_i - \mu)^{\top}\Sigma^{-1}(y_i - \mu),
-\end{equation}
-taking $\zeta = y_\ell - \mu$ and $\zeta = \sum_j\zeta_j e_j$ with $e_j$ the canonical basis vectors of $\R^D$, and writing $\Sigma^{-1} = \sum_{k\ell}\sigma_{k\ell}e_k e_\ell^{\top}$, then
-\begin{equation}
-\Big(\sum_j\zeta_j e_j^{\top}\Big)\Big(\sum_{k\ell}\sigma_{k\ell}e_k e_\ell^{\top}\Big)\Big(\sum_m\zeta_m e_m\Big)
-= \sum_{jk\ell m}\zeta_j\zeta_m\new{\delta_{jk}\delta_{\ell m}}\sigma_{k\ell}
-= \sum_{k\ell}\new{\zeta_k\zeta_\ell}\sigma_{k\ell}
-= \sum_k\zeta_k\new{\sum_\ell}\zeta_\ell\sigma_{k\ell}.
-\end{equation}
-
-\subsection{Prior for $\mu$ with known $\Sigma$}
+\subsection{Prior for $\mu$ with known $\Sigma$}\label{sec:mvn-posterior}
 \begin{equation}
 \mu \sim \Normal(\mu_0, \Lambda_0),
 \qquad
 p(\mu \mid \Lambda_0) \propto \exp\left[-\frac12(\mu - \mu_0)^{\top}\Lambda_0^{-1}(\mu - \mu_0)\right].
 \end{equation}
 
-\paragraph{Posterior.}
-\begin{equation}
+\paragraph{Posterior.} By Bayes' theorem,
+\begin{equation}\label{eq:mvn-posterior}
 \begin{aligned}
-p(\mu \mid y_1, \dots, y_n, \Sigma) &\propto \exp\left[-\frac12\sum_{i=1}^{n}(y_i - \mu)^{\top}\Sigma^{-1}(y_i - \mu)\right]\times\exp\left[-\frac12(\mu - \mu_0)^{\top}\Lambda_0^{-1}(\mu - \mu_0)\right]\\
-&= \exp\left[-\frac12\left(\sum_{i=1}^{n}(y_i - \mu)^{\top}\Sigma^{-1}(y_i - \mu) \new{{}+ (\mu - \mu_0)^{\top}\Lambda_0^{-1}(\mu - \mu_0)}\right)\right].
+p(\mu \mid y_{1:n}, \Sigma) &\propto p(y_{1:n} \mid \mu, \Sigma)\,p(\mu)\\
+&\propto \exp\left[-\frac12\left(\sum_{i=1}^{n}(y_i - \mu)^{\top}\Sigma^{-1}(y_i - \mu) + (\mu - \mu_0)^{\top}\Lambda_0^{-1}(\mu - \mu_0)\right)\right].
 \end{aligned}
 \end{equation}
-Expanding and dropping the terms without $\mu$,
+The exponent is quadratic in $\mu$, so the posterior is also normal, $p(\mu \mid y_{1:n}, \Sigma) = \Normal(\mu \mid \mu_n, \Lambda_n)$. To find $\mu_n$ and $\Lambda_n$, we expand the exponent of this normal (without the $-\frac12$),
 \begin{equation}
-\exp\Big[-\frac12\Big(n\mu^{\top}\Sigma^{-1}\mu - \sum_i y_i^{\top}\Sigma^{-1}\mu - \mu^{\top}\Sigma^{-1}\sum_i y_i + \mu^{\top}\Lambda_0^{-1}\mu - \mu^{\top}\Lambda_0^{-1}\mu_0 - \mu_0^{\top}\Lambda_0^{-1}\mu\Big)\Big]
+(\mu - \mu_n)^{\top}\Lambda_n^{-1}(\mu - \mu_n) = \mu^{\top}\new{\Lambda_n^{-1}}\mu - 2\mu^{\top}\new{\Lambda_n^{-1}\mu_n} + \mu_n^{\top}\Lambda_n^{-1}\mu_n,
 \end{equation}
-\begin{equation}
-\propto \exp\Big[-\frac12\Big(\mu^{\top}\new{(n\Sigma^{-1} + \Lambda_0^{-1})}\mu - \mu^{\top}\new{\Big(\Sigma^{-1}\sum_{i=1}^{n}y_i + \Lambda_0^{-1}\mu_0\Big)} - \new{\Big(\sum_{i=1}^{n}y_i^{\top}\Sigma^{-1} + \mu_0^{\top}\Lambda_0^{-1}\Big)}\mu\Big)\Big].
-\end{equation}
-The argument is
-\begin{equation}
-\mu^{\top}\new{\Lambda_n^{-1}}\mu - \mu^{\top}\left(\new{n\Sigma^{-1}\bar{y}} + \Lambda_0^{-1}\mu_0\right) - \left(\new{n\bar{y}^{\top}}\Sigma^{-1} + \mu_0^{\top}\Lambda_0^{-1}\right)\mu,
-\qquad\text{with}\quad \Lambda_n^{-1} = n\Sigma^{-1} + \Lambda_0^{-1}.
-\end{equation}
-Let us define
-\begin{equation}
-\left(n\Sigma^{-1}\bar{y} + \Lambda_0^{-1}\mu_0\right) = \new{\Lambda_n^{-1}\mu_n}
-\ \Rightarrow\
-\mu_n = \new{\Lambda_n}\left(n\Sigma^{-1}\bar{y} + \Lambda_0^{-1}\mu_0\right),
-\qquad
-\left(n\bar{y}^{\top}\Sigma^{-1} + \mu_0^{\top}\Lambda_0^{-1}\right) = \mu_n^{\top}\Lambda_n^{-1}.
-\end{equation}
-Then the argument is
+where $\mu_n^{\top}\Lambda_n^{-1}\mu = \mu^{\top}\Lambda_n^{-1}\mu_n$ because it is a number and $\Lambda_n^{-1}$ is symmetric. In the same way, the sum in the parentheses of \eqref{eq:mvn-posterior} is
 \begin{equation}
 \begin{aligned}
-&\mu^{\top}\Lambda_n^{-1}\mu - \mu^{\top}\Lambda_n^{-1}\mu_n - \mu_n^{\top}\Lambda_n^{-1}\mu \new{{}+ \mu_n^{\top}\Lambda_n^{-1}\mu_n - \mu_n^{\top}\Lambda_n^{-1}\mu_n}\\
-&= \new{(\mu^{\top} - \mu_n^{\top})}\Lambda_n^{-1}\mu - \new{(\mu^{\top} - \mu_n^{\top})}\Lambda_n^{-1}\mu_n - \mu_n^{\top}\Lambda_n^{-1}\mu_n\\
-&= (\mu - \mu_n)^{\top}\new{\left(\Lambda_n^{-1}\mu - \Lambda_n^{-1}\mu_n\right)} - \mu_n^{\top}\Lambda_n^{-1}\mu_n
-= (\mu - \mu_n)^{\top}\new{\Lambda_n^{-1}(\mu - \mu_n)} - \mu_n^{\top}\Lambda_n^{-1}\mu_n.
+&\sum_{i=1}^{n}\left[y_i^{\top}\Sigma^{-1}y_i - 2\mu^{\top}\Sigma^{-1}y_i + \mu^{\top}\Sigma^{-1}\mu\right] + \mu^{\top}\Lambda_0^{-1}\mu - 2\mu^{\top}\Lambda_0^{-1}\mu_0 + \mu_0^{\top}\Lambda_0^{-1}\mu_0\\
+&= \mu^{\top}\new{\left(n\Sigma^{-1} + \Lambda_0^{-1}\right)}\mu - 2\mu^{\top}\new{\Bigg(\Sigma^{-1}\underbrace{\sum_{i=1}^{n}y_i}_{n\bar y} + \Lambda_0^{-1}\mu_0\Bigg)} + C,
 \end{aligned}
 \end{equation}
-Thus
-\begin{equation}
-p(\mu \mid y_1, \dots, y_n, \Sigma) \propto \exp\left[-\frac12(\mu - \mu_n)^{\top}\Lambda_n^{-1}(\mu - \mu_n)\right],
-\end{equation}
-\begin{equation}
-p(\mu \mid y_1, \dots, y_n, \Sigma) = (2\pi)^{-D/2}|\Lambda_n|^{-1/2}\exp\left[-\frac12(\mu - \mu_n)^{\top}\Lambda_n^{-1}(\mu - \mu_n)\right],
-\end{equation}
-with
+where $C$ contains the terms that do not depend on $\mu$. Comparing the terms with $\mu$ in both expressions,
 \begin{equation}
 \Lambda_n^{-1} = n\Sigma^{-1} + \Lambda_0^{-1}
 \qquad\text{and}\qquad
-\mu_n = \Lambda_n\left(n\Sigma^{-1}\bar{y} + \Lambda_0^{-1}\mu_0\right).
+\Lambda_n^{-1}\mu_n = n\Sigma^{-1}\bar y + \Lambda_0^{-1}\mu_0
+\ \Rightarrow\
+\mu_n = \Lambda_n\left(n\Sigma^{-1}\bar y + \Lambda_0^{-1}\mu_0\right).
+\end{equation}
+Thus
+\begin{equation}
+p(\mu \mid y_{1:n}, \Sigma) = (2\pi)^{-D/2}|\Lambda_n|^{-1/2}\exp\left[-\frac12(\mu - \mu_n)^{\top}\Lambda_n^{-1}(\mu - \mu_n)\right].
 \end{equation}
 
 \subsection{Posterior predictive distribution}
 \begin{equation}
 p(\tilde y \mid y) = \int p(\tilde y \mid \theta)\,p(\theta \mid y)\dd\theta,
 \qquad
-p(\tilde{y} \mid y_1, \dots, y_n, \Sigma) = \int p(\tilde{y} \mid \mu, \Sigma)\,p(\mu \mid y_1, \dots, y_n, \Sigma)\dd\mu,
+p(\tilde{y} \mid y_{1:n}, \Sigma) = \int p(\tilde{y} \mid \mu, \Sigma)\,p(\mu \mid y_{1:n}, \Sigma)\dd\mu,
 \end{equation}
 with
 \begin{equation}
 p(\tilde{y} \mid \mu, \Sigma) \propto \exp\left(-\frac12(\tilde{y} - \mu)^{\top}\Sigma^{-1}(\tilde{y} - \mu)\right),
 \end{equation}
 \begin{equation}
-p(\mu \mid y_1, \dots, y_n, \Sigma) \propto \exp\left[-\frac12(\mu - \mu_n)^{\top}\Lambda_n^{-1}(\mu - \mu_n)\right].
+p(\mu \mid y_{1:n}, \Sigma) \propto \exp\left[-\frac12(\mu - \mu_n)^{\top}\Lambda_n^{-1}(\mu - \mu_n)\right].
 \end{equation}
-\textbf{Mean:}
+From these two densities we already know that
 \begin{equation}
-\E[\tilde{y} \mid y_{1:n}] = \int \tilde{y}\,p(\tilde{y} \mid y_{1:n}, \Sigma)\dd\tilde{y}
-= \int p(\mu \mid y_{1:n}, \Sigma)\underbrace{\int \tilde{y}\,p(\tilde{y} \mid \mu, \Sigma)\dd\tilde{y}}_{\new{\mu}}\dd\mu
-= \int \new{\mu}\,p(\mu \mid y_{1:n}, \Sigma)\dd\mu = \new{\mu_n}.
+\E[\tilde{y} \mid \mu, \Sigma] = \mu,
+\qquad
+\Var(\tilde{y} \mid \mu, \Sigma) = \Sigma,
+\qquad
+\E[\mu \mid y_{1:n}] = \mu_n,
+\qquad
+\Var(\mu \mid y_{1:n}) = \Lambda_n.
 \end{equation}
-\textbf{Variance:}
+Then we can find the mean and the variance of $\tilde{y}$ without integrals, averaging over the posterior of $\mu$. Once $\mu$ is known, $y_{1:n}$ gives no additional information about $\tilde{y}$, so it can be dropped inside the expectations and variances. By the law of total expectation~\eqref{eq:total-expectation},
 \begin{equation}
-\Var(\tilde{y} \mid y_{1:n}) = \int\big(\tilde{y} - \underbrace{\E(\tilde{y})}_{\mu_n}\big)\big(\tilde{y} - \underbrace{\E(\tilde{y})}_{\mu_n}\big)^{\top}p(\tilde{y} \mid y_{1:n})\dd\tilde{y}.
+\E[\tilde{y} \mid y_{1:n}] = \E_{\mu \mid y_{1:n}}\big[\E[\tilde{y} \mid \mu, \Sigma]\big] = \E_{\mu \mid y_{1:n}}[\new{\mu}] = \new{\mu_n}.
 \end{equation}
-Expanding $\tilde{y}\tilde{y}^{\top} - \tilde{y}\mu_n^{\top} - \mu_n\tilde{y}^{\top} + \mu_n\mu_n^{\top}$,
+For the variance we use the law of total variance~\eqref{eq:total-variance-posterior} without covariates. In Section~\ref{sec:total-laws} the outcome $Y$ was a number. Here $\tilde{y}$ is a vector and its variance is a covariance matrix, but the law has the same form: in the proof, $Y^2$ becomes $YY^{\top}$ and $\E[Y]^2$ becomes $\E[Y]\E[Y]^{\top}$. Then
 \begin{equation}
 \begin{aligned}
-\Var(\tilde{y} \mid y_{1:n}) &= \int \tilde{y}\tilde{y}^{\top}p(\tilde{y} \mid y_{1:n})\dd\tilde{y} - \underbrace{\Big(\int \tilde{y}\,p(\tilde{y} \mid y_{1:n})\dd\tilde{y}\Big)}_{\new{\mu_n}}\mu_n^{\top} - \mu_n\underbrace{\Big(\int \tilde{y}^{\top}p(\tilde{y} \mid y_{1:n})\dd\tilde{y}\Big)}_{\new{\mu_n^{\top}}} + \mu_n\mu_n^{\top}\\
-&= \int \tilde{y}\tilde{y}^{\top}p(\tilde{y} \mid y_{1:n})\dd\tilde{y} \new{{}- \mu_n\mu_n^{\top}}.
+\Var(\tilde{y} \mid y_{1:n}) &= \E_{\mu \mid y_{1:n}}\big[\Var(\tilde{y} \mid \mu, \Sigma)\big] + \Var_{\mu \mid y_{1:n}}\big(\E[\tilde{y} \mid \mu, \Sigma]\big)\\
+&= \E_{\mu \mid y_{1:n}}[\new{\Sigma}] + \Var_{\mu \mid y_{1:n}}(\new{\mu}).
 \end{aligned}
 \end{equation}
-Using $p(\tilde y \mid y) = \int p(\tilde{y} \mid \mu, \Sigma)\,p(\mu \mid y_{1:n})\dd\mu$,
-\begin{equation}
-\int \tilde{y}\tilde{y}^{\top}p(\tilde{y} \mid y_{1:n})\dd\tilde{y}
-= \int p(\mu \mid y_{1:n})\underbrace{\Big(\int \tilde{y}\tilde{y}^{\top}p(\tilde{y} \mid \mu, \Sigma)\dd\tilde{y}\Big)}_{\new{\Sigma + \mu\mu^{\top}}}\dd\mu
-= \new{\Sigma} + \underbrace{\int \new{\mu\mu^{\top}}p(\mu \mid y_{1:n})\dd\mu}_{\new{\Lambda_n + \mu_n\mu_n^{\top}}}.
-\end{equation}
-Therefore
+The first term is $\Sigma$, because it does not depend on $\mu$, and the second is the posterior variance of $\mu$. Therefore
 \begin{equation}
 \boxed{\Var(\tilde{y} \mid y_{1:n}) = \Sigma + \Lambda_n.}
 \end{equation}
@@ -1021,43 +988,24 @@ p(y_i \mid z) \propto \exp\left[-\frac12(y_i - W_i z - b_i)^{\top}\Sigma_y^{-1}(
 \qquad
 p(z) \propto \exp\left[-\frac12(z - \mu_z)^{\top}\Sigma_z^{-1}(z - \mu_z)\right].
 \end{equation}
-Then, in the exponent of $p(z \mid y_{1:n})$ (times $-2$) we have
+Now we follow the same steps as in Section~\ref{sec:mvn-posterior}. The exponent of $p(y_{1:n} \mid z)\,p(z)$ is quadratic in $z$, so the posterior is also normal, $p(z \mid y_{1:n}) = \Normal(z \mid \mu_{z|y}, \Sigma_{z|y})$. Its exponent (without the $-\frac12$) is
+\begin{equation}
+(z - \mu_{z|y})^{\top}\Sigma_{z|y}^{-1}(z - \mu_{z|y}) = z^{\top}\new{\Sigma_{z|y}^{-1}}z - 2z^{\top}\new{\Sigma_{z|y}^{-1}\mu_{z|y}} + \mu_{z|y}^{\top}\Sigma_{z|y}^{-1}\mu_{z|y}.
+\end{equation}
+Writing $y_i - W_i z - b_i = (y_i - b_i) - W_i z$, the exponent of $p(y_{1:n} \mid z)\,p(z)$ (without the $-\frac12$) is
 \begin{equation}
 \begin{aligned}
-\sum_{i=1}^{n}\Big(&y_i^{\top}\Sigma_y^{-1}y_i - y_i^{\top}\Sigma_y^{-1}W_i z - y_i^{\top}\Sigma_y^{-1}b_i
-- z^{\top}W_i^{\top}\Sigma_y^{-1}y_i + z^{\top}W_i^{\top}\Sigma_y^{-1}W_i z + z^{\top}W_i^{\top}\Sigma_y^{-1}b_i\\
-&- b_i^{\top}\Sigma_y^{-1}y_i + b_i^{\top}\Sigma_y^{-1}W_i z + b_i^{\top}\Sigma_y^{-1}b_i\Big)
-+ z^{\top}\Sigma_z^{-1}z - z^{\top}\Sigma_z^{-1}\mu_z - \mu_z^{\top}\Sigma_z^{-1}z + \mu_z^{\top}\Sigma_z^{-1}\mu_z.
+&\sum_{i=1}^{n}\left[(y_i - b_i)^{\top}\Sigma_y^{-1}(y_i - b_i) - 2z^{\top}W_i^{\top}\Sigma_y^{-1}(y_i - b_i) + z^{\top}W_i^{\top}\Sigma_y^{-1}W_i z\right]\\
+&\quad + z^{\top}\Sigma_z^{-1}z - 2z^{\top}\Sigma_z^{-1}\mu_z + \mu_z^{\top}\Sigma_z^{-1}\mu_z\\
+&= z^{\top}\new{\left(\sum_{i=1}^{n}W_i^{\top}\Sigma_y^{-1}W_i + \Sigma_z^{-1}\right)}z - 2z^{\top}\new{\left(\sum_{i=1}^{n}W_i^{\top}\Sigma_y^{-1}(y_i - b_i) + \Sigma_z^{-1}\mu_z\right)} + C,
 \end{aligned}
 \end{equation}
-I only need terms with $z$. Thus
+where $C$ contains the terms that do not depend on $z$. Comparing the terms with $z$ in both expressions, the covariance matrix and the mean of $p(z \mid y_{1:n})$ are given by
 \begin{equation}
-z^{\top}\new{\Big(\Sigma_z^{-1} + \sum_i W_i^{\top}\Sigma_y^{-1}W_i\Big)}z
-+ \new{2}z^{\top}\sum_{i=1}^{n}\big(W_i^{\top}\Sigma_y^{-1}b_i\big) - \new{2}z^{\top}\sum_{i=1}^{n}\big(W_i^{\top}\Sigma_y^{-1}y_i\big) - \new{2}z^{\top}\Sigma_z^{-1}\mu_z.
+\Sigma_{z|y}^{-1} = \sum_{i=1}^{n}W_i^{\top}\Sigma_y^{-1}W_i + \Sigma_z^{-1}
+\qquad\text{and}\qquad
+\mu_{z|y} = \Sigma_{z|y}\left(\sum_{i=1}^{n}W_i^{\top}\Sigma_y^{-1}(y_i - b_i) + \Sigma_z^{-1}\mu_z\right).
 \end{equation}
-Defining
-\begin{equation}
-\Sigma_{z|y}^{-1} = \Sigma_z^{-1} + \sum_{i=1}^{n}\big(W_i^{\top}\Sigma_y^{-1}W_i\big),
-\end{equation}
-then
-\begin{equation}
-z^{\top}\new{\Sigma_{z|y}^{-1}}z - 2z^{\top}\underbrace{\Big[\sum_{i=1}^{n}W_i^{\top}\Sigma_y^{-1}\new{(y_i - b_i)} + \Sigma_z^{-1}\mu_z\Big]}_{\new{r}}
-= z^{\top}\Sigma_{z|y}^{-1}z - 2z^{\top}\new{r}
-= z^{\top}\Sigma_{z|y}^{-1}z - 2z^{\top}\new{\Sigma_{z|y}^{-1}\mu_{z|y}},
-\end{equation}
-with
-\begin{equation}
-\mu_{z|y} = \Sigma_{z|y}\Big(\sum_{i=1}^{n}W_i^{\top}\Sigma_y^{-1}(y_i - b_i) + \Sigma_z^{-1}\mu_z\Big).
-\end{equation}
-Completing the square,
-\begin{equation}
-\begin{aligned}
-&z^{\top}\Sigma_{z|y}^{-1}z - z^{\top}\Sigma_{z|y}^{-1}\mu_{z|y} - \mu_{z|y}^{\top}\Sigma_{z|y}^{-1}z \new{{}+ \mu_{z|y}^{\top}\Sigma_{z|y}^{-1}\mu_{z|y} - \mu_{z|y}^{\top}\Sigma_{z|y}^{-1}\mu_{z|y}}\\
-&= \new{(z - \mu_{z|y})^{\top}}\Sigma_{z|y}^{-1}z - \new{(z - \mu_{z|y})^{\top}}\Sigma_{z|y}^{-1}\mu_{z|y} - \mu_{z|y}^{\top}\Sigma_{z|y}^{-1}\mu_{z|y}\\
-&= (z - \mu_{z|y})^{\top}\Sigma_{z|y}^{-1}\new{(z - \mu_{z|y})} - \mu_{z|y}^{\top}\Sigma_{z|y}^{-1}\mu_{z|y},
-\end{aligned}
-\end{equation}
-so $p(z \mid y_{1:n}) = \Normal(z \mid \mu_{z|y}, \Sigma_{z|y})$.
 
 %=====================================================
 \section{Mixture of conjugate priors}
@@ -1091,31 +1039,11 @@ Taking $p(\theta) = \sum_k p(m = k)\,p(\theta \mid m = k)$ and $p(y \mid m = k)\
 \end{equation}
 
 %=====================================================
-\section{Model selection}
-Let us suppose that we have different models, each labeled by $m \in \set{1, \dots, K}$, with likelihood $p(\mathcal{D} \mid \theta_m, m)$ and prior $p(\theta_m \mid m)$. Conditioning on $m$ specifies which model is being considered. Each model may have its own likelihood, parameters and prior.
-\begin{equation}
-p(m \mid \mathcal{D}) = \frac{p(\mathcal{D} \mid m)\,p(m)}{\sum_{m'}p(\mathcal{D} \mid m')\,p(m')},
-\end{equation}
-and choose the model $\hat m$ such that
-\begin{equation}
-\hat m = \arg\max_m\,p(m \mid \mathcal{D}).
-\end{equation}
-\begin{equation}
-p(\mathcal{D} \mid m) = \int p(\mathcal{D} \mid \theta_m, m)\,p(\theta_m \mid m)\dd\theta_m
-\end{equation}
-is called the \emph{marginal likelihood} or \emph{model evidence}.
-
-If the prior $p(m)$ is uniform, that is $p(m) = 1/K$, then
-\begin{equation}
-\hat m = \arg\max_m\,p(\mathcal{D} \mid m).
-\end{equation}
-
-%=====================================================
 \section*{References}
 \begin{itemize}
-\item Gelman, A., Carlin, J.~B., Stern, H.~S., Dunson, D.~B., Vehtari, A., and Rubin, D.~B. (2013). \emph{Bayesian Data Analysis} (3rd ed.). CRC Press. Chapters 1--3: Bayesian inference, single-parameter models (binomial, normal, Poisson), conjugacy and the exponential family, the normal model with unknown mean and variance, and the multivariate normal. Chapter 7: model comparison.
+\item Gelman, A., Carlin, J.~B., Stern, H.~S., Dunson, D.~B., Vehtari, A., and Rubin, D.~B. (2013). \emph{Bayesian Data Analysis} (3rd ed.). CRC Press. Chapters 1--3: Bayesian inference, single-parameter models (binomial, normal, Poisson), conjugacy and the exponential family, the normal model with unknown mean and variance, and the multivariate normal.
 \item Hoff, P.~D. (2009). \emph{A First Course in Bayesian Statistical Methods}. Springer. Chapters 3, 5 and 7: binomial and Poisson models, the normal model, the multivariate normal model.
-\item Murphy, K.~P. (2012). \emph{Machine Learning: A Probabilistic Perspective}. MIT Press. Chapter 4: Gaussian models, including linear Gaussian systems; Chapter 5: Bayesian statistics, mixtures of conjugate priors and Bayesian model selection.
+\item Murphy, K.~P. (2012). \emph{Machine Learning: A Probabilistic Perspective}. MIT Press. Chapter 4: Gaussian models, including linear Gaussian systems; Chapter 5: Bayesian statistics and mixtures of conjugate priors.
 \end{itemize}
 
 \end{document}
