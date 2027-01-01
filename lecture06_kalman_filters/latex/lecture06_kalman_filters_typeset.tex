@@ -44,12 +44,17 @@ Using the chain rule for probabilities, the joint distribution of the state valu
 \end{equation}
 Under the Markov assumption this simplifies to
 \begin{equation}
-  p(x_{0:T}) = p(x_0)\prod_{k=1}^{T} p(x_k \mid x_{k-1}).
+  p(x_{0:T}) = p(x_0)\prod_{k=1}^{T} p(x_k \mid x_{k-1}). \label{eq:prior-states}
 \end{equation}
 For the observations $y_{1:T} = \set{y_1,\dots,y_T}$, the conditional independence of the measurements gives
 \begin{equation}
-  p(y_{1:T} \mid x_{0:T}) = \prod_{k=1}^{T} p(y_k \mid x_k).
+  p(y_{1:T} \mid x_{0:T}) = \prod_{k=1}^{T} p(y_k \mid x_k). \label{eq:lik-states}
 \end{equation}
+For a given $T$, we could simply find the posterior distribution of all the states by Bayes' rule,
+\begin{equation}
+  p(x_{0:T} \mid y_{1:T}) = \frac{p(y_{1:T} \mid x_{0:T})\, p(x_{0:T})}{p(y_{1:T})} \propto p(y_{1:T} \mid x_{0:T})\, p(x_{0:T}),
+\end{equation}
+where the likelihood is \eqref{eq:lik-states} and the prior is \eqref{eq:prior-states}. However, each new measurement adds one more state and we would have to compute the whole posterior again, so the number of computations at each time step keeps growing.
 
 %=====================================================
 \section{Bayesian filtering equations}
