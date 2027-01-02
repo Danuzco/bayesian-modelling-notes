@@ -1,4 +1,5 @@
 \input{preamble}
+\numberwithin{equation}{section}
 \title{Lecture 11: Probabilistic Graphical Models}
 \author{}\date{}
 
@@ -40,31 +41,31 @@ There are two main types of PGMs:
 %=====================================================
 \section{The chain rule}
 Let us consider a distribution of $n$ variables, $p(x_1, \dots, x_n)$, also written $p(x_{1:n})$. One can write
-\[
+\begin{equation}
 p(x_1, \dots, x_n) = p(x_{1:n}) = p(x_{1:n-1}, x_n).
-\]
+\end{equation}
 By the definition of conditional probability we have
-\[
+\begin{equation}
 p(x_{1:n}) = p(x_n \given x_{1:n-1})\,p(x_{1:n-1}),
-\]
+\end{equation}
 then
-\begin{align*}
+\begin{align}
 p(x_{1:n-1}) &= p(x_{n-1} \given x_{1:n-2})\,p(x_{1:n-2}),\\
-&\ \,\vdots\\
+&\ \,\vdots \notag\\
 p(x_{1:2}) &= p(x_2 \given x_1)\,p(x_1).
-\end{align*}
+\end{align}
 
 \begin{example}
 For $n = 3$ we have
-\[
+\begin{equation}
 p(x_{1:3}) = p(x_3 \given x_1, x_2)\,p(x_2 \given x_1)\,p(x_1),
-\]
+\end{equation}
 which can be written as
-\[
+\begin{equation}
 p(x_1, x_2, x_3) = p(x_1)\new{\prod_{k=2}^{3}p(x_k \given x_{1:k-1})},
 \qquad
 \prod_{k=2}^{3}p(x_k \given x_{1:k-1}) = p(x_2 \given x_1)\,p(x_3 \given x_1, x_2).
-\]
+\end{equation}
 \end{example}
 
 For $n$ variables,
@@ -104,9 +105,9 @@ It is represented as a directed acyclic graph, with an arrow pointing from a par
 \end{definition}
 
 \textbf{Topological order.} Since the graph is acyclic, its nodes can always be numbered in a \emph{topological order}, i.e.
-\[
+\begin{equation}
 \pa(x_k) \subseteq \set{x_1, \dots, x_{k-1}} \quad\text{for every } k.
-\]
+\end{equation}
 In other words, parents get smaller numbers than their children.
 
 \subsection{The Markov condition}
@@ -144,16 +145,18 @@ $x_5$ & $\set{x_2}$ & $\set{x_1, x_3, x_4}$ & $x_5 \indep \set{x_1, x_3, x_4} \g
 A distribution factorizes as in the definition \eqref{eq:bn} if and only if every node satisfies the Markov condition.
 
 For the example, by the chain rule,
-\begin{align*}
+\begin{equation}
+\begin{aligned}
 p(x_1, \dots, x_5) &= \prod_{k=1}^{5}p(x_k \given x_{1:k-1})\\
 &= p(x_1)\,p(x_2 \given x_1)\,p(x_3 \given x_1, x_2)\,p(x_4 \given x_1, x_2, x_3)\,p(x_5 \given x_1, x_2, x_3, x_4)\\
 &= p(x_1)\,\new{p(x_2)}\,p(x_3 \given x_1, x_2)\,\new{p(x_4 \given x_3)}\,\new{p(x_5 \given x_2)}.
-\end{align*}
+\end{aligned}
+\end{equation}
 
 In general, in a topological order the variables $x_{1:k-1}$ contain the parents of $x_k$ and none of its descendants. So the Markov condition and the topological order imply
-\[
+\begin{equation}
 p(x_1, \dots, x_n) = \prod_{k=1}^{n}p(x_k \given x_{1:k-1}) = \prod_{k=1}^{n}p(x_k \given \new{\pa(x_k)}).
-\]
+\end{equation}
 
 \begin{remark}
 One might find that the graphical representation does not capture the actual dependencies as numerically encoded in the tables (distributions).
@@ -168,39 +171,41 @@ PGMs are usually used for modelling the joint distribution of a process. The gra
 With three nodes $X$, $Y$ and $Z$, where $Z$ is the middle one, there are three basic structures. Any larger DAG is built from them, and they show how conditional independence is encoded in a graph.\footnote{This section follows Maasch et al., \emph{Probabilistic Graphical Models: A Concise Tutorial}, Section 3.1.}
 
 \subsection{Fork}
-\[
+\begin{equation}
 X \longleftarrow Z \longrightarrow Y \qquad\qquad Z:\ \text{common parent (confounder)}
-\]
+\end{equation}
 Here $X \nindep Y$ in general. However, $X \indep Y \given Z$; this is, $X$ and $Y$ are \emph{conditionally independent}:
-\[
+\begin{equation}
 p(x, y \given z) = p(x \given z)\,p(y \given z).
-\]
+\end{equation}
 
 \subsection{Cascade (chain)}
-\[
+\begin{equation}
 X \longrightarrow Z \longrightarrow Y \qquad\text{or}\qquad X \longleftarrow Z \longleftarrow Y \qquad\qquad Z:\ \text{mediator}
-\]
+\end{equation}
 As in the fork, $X \nindep Y$ in general, this is $p(x, y) \neq p(x)\,p(y)$, and $X \indep Y \given Z$.
 
 To see it, take $X \to Z \to Y$:
-\begin{align*}
+\begin{equation}
+\begin{aligned}
 p(x, z, y) &= p(x)\,p(z \given x)\,p(y \given z)\\
 &= \new{p(z)\,p(x \given z)}\,p(y \given z),
-\end{align*}
+\end{aligned}
+\end{equation}
 since $p(x)\,p(z \given x) = p(x, z) = p(z)\,p(x \given z)$. Then
-\[
+\begin{equation}
 p(x, y \given z) = \frac{p(x, y, z)}{\new{p(z)}} = p(x \given z)\,p(y \given z).
-\]
+\end{equation}
 Once $Z$ is observed, the statistical dependence (or statistical association) is blocked: it doesn't flow along the graph.
 
 \subsection{V-structure}
-\[
+\begin{equation}
 X \longrightarrow Z \longleftarrow Y \qquad\qquad Z:\ \text{collider}
-\]
+\end{equation}
 Unlike the previous cases,
-\[
+\begin{equation}
 X \indep Y \qquad\text{and}\qquad X \nindep Y \given Z \ \text{ in general}.
-\]
+\end{equation}
 This is, there is no statistical association between $X$ and $Y$. Once $Z$, or any descendant of $Z$, is observed, statistical association appears between $X$ and $Y$.
 
 We say that the collider blocks the association path between $X$ and $Y$. Conditioning on $Z$, or any descendant of $Z$, opens the path, establishing statistical association between $X$ and $Y$.
@@ -226,25 +231,25 @@ A burglary ($B$) or an earthquake ($E$) can set off an alarm ($A$).\footnote{A c
 \end{tikzpicture}
 \end{center}
 Before observing the alarm,
-\[
+\begin{equation}
 p(B \given E) = p(B):
-\]
+\end{equation}
 observing an earthquake tells you nothing about the probability of a burglary. Similarly, $p(E \given B) = p(E)$. Thus
-\[
+\begin{equation}
 p(B, E) = p(B)\,p(E).
-\]
+\end{equation}
 Let us suppose now that the alarm goes off and there is an earthquake. Then
-\[
+\begin{equation}
 p(B \given E, A) < p(B \given A).
-\]
+\end{equation}
 Since
-\[
+\begin{equation}
 p(B, E \given A) = p(B \given E, A)\,p(E \given A),
-\]
+\end{equation}
 then
-\[
+\begin{equation}
 p(B, E \given A) \neq p(B \given A)\,p(E \given A).
-\]
+\end{equation}
 The earthquake \emph{explains away} the alarm.
 \end{example}
 
@@ -261,9 +266,9 @@ For disjoint sets of nodes $X$, $Y$ and $Z$: $X$ and $Y$ are \emph{d-separated} 
 \end{definition}
 
 If $X$ and $Y$ are d-separated by $Z$, then
-\[
+\begin{equation}
 X \indep Y \given Z.
-\]
+\end{equation}
 Thus, a collider counts as ``opened'' if it, or any of its descendants, is in $Z$.
 
 If $X$ and $Y$ are not d-separated by $Z$, then they are \emph{d-connected} by $Z$: there is at least one path from $X$ to $Y$ that $Z$ leaves unblocked.
@@ -277,9 +282,9 @@ The Markov blanket of a node $X$ in a Bayesian network, denoted $\MB(X)$, is the
 \end{definition}
 
 For any $W \in V \setminus (\set{X} \cup \MB(X))$, $X$ and $W$ are d-separated by $\MB(X)$. Therefore,
-\[
+\begin{equation}
 X \indep W \given \MB(X).
-\]
+\end{equation}
 \begin{center}
 \begin{tikzpicture}
   \draw[newterm, thick, fill=newterm!6] plot[smooth cycle, tension=0.7] coordinates {(0.1,0.75) (0.9,0.1) (0.95,-1.6) (0.6,-3.3) (-0.5,-3.4) (-1.5,-2.5) (-2.45,-1.6) (-2.1,-0.7) (-0.8,0)};
@@ -303,9 +308,9 @@ Here $P$ is a parent of $X$, $C$ is a child, and $S$ is the other parent of $C$,
 %=====================================================
 \section{Markov random fields}
 A Markov random field (MRF) is a probability distribution given by an undirected graph, whose nodes correspond to the variables $x_i$:\footnote{Maasch et al., \emph{Probabilistic Graphical Models: A Concise Tutorial}, Section 3.2.1.}
-\[
+\begin{equation}
 p(x_1, \dots, x_n) = \frac{1}{Z}\prod_{c \in \mathcal{C}}\phi_c(x_c),
-\]
+\end{equation}
 where $\mathcal{C}$ denotes the set of cliques in the graph and $x_c$ the set of variables in the clique $c$.
 
 \begin{definition}[Clique]
@@ -339,15 +344,15 @@ The largest cliques are, from left to right: $\set{a, b, c}$; $\set{a, b, c}$ an
 \end{example}
 
 $Z$ is called the \emph{partition function}, but it is a normalization constant. Notice that
-\[
+\begin{equation}
 p(x_1, \dots, x_n) = \frac{\tilde p(x_1, \dots, x_n)}{Z},
 \qquad
 \tilde p(x_1, \dots, x_n) = \prod_{c \in \mathcal{C}}\phi_c(x_c),
-\]
+\end{equation}
 where $\phi_c(x_c) \ge 0$ (a non-negative function). Thus,
-\[
+\begin{equation}
 Z = \sum_{x_1, \dots, x_n}\tilde p(x_1, \dots, x_n) = \sum_{x_1, \dots, x_n}\new{\prod_{c \in \mathcal{C}}\phi_c(x_c)}.
-\]
+\end{equation}
 
 Unlike Bayesian networks, MRFs don't represent the data-generation process. $\phi_c(x_c)$ represents the strength of the coupling between the variables in $c$. $\phi_c(x_c)$ is not a probability.
 
@@ -355,9 +360,9 @@ Unlike Bayesian networks, MRFs don't represent the data-generation process. $\ph
 In MRFs, two variables $X, Y \in V$ can be dependent if they are connected by a path of unobserved variables. If every path between them goes through observed variables, they are independent given those variables.
 
 If every neighbor of $X$ (denoted $\nb(X)$) is observed, then $X$ is conditionally independent of all other variables given $\nb(X)$:
-\[
+\begin{equation}
 X \indep V \setminus (\set{X} \cup \nb(X)) \given \nb(X).
-\]
+\end{equation}
 So, in an MRF, the \textbf{Markov blanket} of a node is the set of its neighbors.
 
 \begin{remark}
@@ -378,41 +383,41 @@ Let us consider the following graph\footnote{The Student network of Koller and F
 \end{tikzpicture}
 \end{center}
 with joint probability distribution
-\[
+\begin{equation}
 p(d, i, g, s, l) = p(d)\,p(i)\,p(g \given d, i)\,p(l \given g)\,p(s \given i).
-\]
+\end{equation}
 Let us find $p(l)$. We have to sum over all the other variables:
-\[
+\begin{equation}
 p(l) = \sum_d\sum_i\sum_s\sum_g p(d)\,p(i)\,p(g \given d, i)\,p(l \given g)\,p(s \given i).
-\]
+\end{equation}
 The idea is to push each sum inside, next to the only factors that contain its variable.
 
 \textbf{Eliminate $s$:}
-\[
+\begin{equation}
 p(l) = \sum_d\sum_i\sum_g p(d)\,p(i)\,p(g \given d, i)\,p(l \given g)\,\new{\underbrace{\sum_s p(s \given i)}_{1}}.
-\]
+\end{equation}
 \textbf{Eliminate $i$:}
-\[
+\begin{equation}
 p(l) = \sum_d\sum_g p(d)\,p(l \given g)\,\new{\underbrace{\sum_i p(i)\,p(g \given d, i)}_{\tau_1(g, d)}}.
-\]
+\end{equation}
 \textbf{Eliminate $g$:}
-\[
+\begin{equation}
 p(l) = \sum_d p(d)\,\new{\underbrace{\sum_g p(l \given g)\,\tau_1(g, d)}_{\tau_2(d, l)}}.
-\]
+\end{equation}
 \textbf{Eliminate $d$:}
-\[
+\begin{equation}
 p(l) = \new{\underbrace{\sum_d p(d)\,\tau_2(d, l)}_{\tau_3(l)}}.
-\]
+\end{equation}
 
 \begin{remark}
 The intermediate factors have a meaning here. For example, eliminating $d$ instead of $i$ from $p(g \given i, d)$ gives $p(g \given i)$. By the product rule,
-\[
+\begin{equation}
 p(g, d \given i) = p(g \given i, d)\,p(d \given i).
-\]
+\end{equation}
 Summing over $d$, and using that $d \indep i$ (so $p(d \given i) = p(d)$),
-\[
+\begin{equation}
 \new{p(g \given i)} = \new{\sum_d}p(g, d \given i) = \sum_d p(g \given i, d)\,\new{p(d)}.
-\]
+\end{equation}
 In the same way, $\tau_1(g, d) = p(g \given d)$.
 \end{remark}
 

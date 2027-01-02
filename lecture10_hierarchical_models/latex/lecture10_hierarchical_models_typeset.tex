@@ -1,4 +1,5 @@
 \input{preamble}
+\numberwithin{equation}{section}
 \title{Lecture 10: Hierarchical Models}
 \author{}\date{}
 
@@ -36,24 +37,24 @@ Consider data involving several related groups. Each observation $y_{ij}$ belong
 \textbf{Partial pooling:} there is a hyperparameter $\phi$ that describes the population of groups. For these cases hierarchical models are appropriate. $\phi$ is unknown and learned from all groups.
 
 Assuming that the prior on the hyperparameters $\phi$ is fixed,
-\begin{align*}
+\begin{align}
 p(\phi, \theta, y) &= p(\theta, y \given \phi)\,p(\phi), \\
 p(\theta, y \given \phi) &= p(y \given \theta, \phi)\,p(\theta \given \phi),
-\end{align*}
+\end{align}
 so
-\[
+\begin{equation}
 p(\phi, \theta, y) = p(\phi)\,\new{p(\theta \given \phi)\,p(y \given \theta, \phi)},
-\]
+\end{equation}
 and since the data depend on $\phi$ only through $\theta$, $p(y \given \theta, \phi) = p(y \given \theta)$:
-\[
+\begin{equation}
 \phi \longrightarrow \theta \longrightarrow y.
-\]
+\end{equation}
 Given $\theta$, $\phi$ gives no additional information about $y$.
 
 If $y_j$ is a dataset with units $y_{ij}$, $i = 1, \dots, n_j$, one could fit a model
-\[
+\begin{equation}
 p(\theta_j \given y_j)
-\]
+\end{equation}
 for each group. That could give poor results if $n_j$ is small. We could instead pool all the data and fit a model $p(\theta \given y)$ for all the data $y$.
 
 %=====================================================
@@ -99,21 +100,23 @@ The same model drawn as a plate diagram, in general and with $\phi = (\mu, \sigm
 \end{center}
 
 The joint distribution factorizes as
-\begin{align*}
+\begin{equation}
+\begin{aligned}
 p(\phi, \theta, y) &= p(\phi)\,p(\theta \given \phi)\,p(y \given \theta) \\
 &= p(\phi)\new{\prod_{j=1}^{J}}p(\new{\theta_j} \given \phi)\,p(\new{y_j} \given \new{\theta_j}).
-\end{align*}
+\end{aligned}
+\end{equation}
 We want to infer the parameters given the data. This is
-\[
+\begin{equation}
 p(\phi, \theta \given y) = \frac{p(\phi, \theta, y)}{p(y)},
-\]
+\end{equation}
 with the generative model
-\begin{align*}
+\begin{align}
 \mu &\sim p(\mu), \\
 \sigma &\sim p(\sigma), \\
 \theta_j \given \mu, \sigma &\sim p(\theta_j \given \mu, \sigma), \qquad j = 1, \dots, J, \\
 y_j \given \theta_j &\sim p(y_j \given \theta_j), \qquad j = 1, \dots, J.
-\end{align*}
+\end{align}
 
 %=====================================================
 \section{Another example: varying intercepts and slopes}
@@ -137,33 +140,35 @@ y_j \given \theta_j &\sim p(y_j \given \theta_j), \qquad j = 1, \dots, J.
 \end{tikzpicture}
 \end{center}
 
-\begin{align*}
+\begin{equation}
+\begin{aligned}
 p(\mu_\alpha, \sigma_\alpha, \mu_\beta, \sigma_\beta, \alpha, \beta, \sigma, y)
 &= p(\mu_\alpha)\,p(\sigma_\alpha)\,p(\mu_\beta)\,p(\sigma_\beta)\,p(\sigma) \\
 &\quad\times \prod_{i=1}^{I}\left[p(\alpha_i \given \mu_\alpha, \sigma_\alpha)\,p(\beta_i \given \mu_\beta, \sigma_\beta)\prod_{j=1}^{J}p(y_{ij} \given \alpha_i, \beta_i, \sigma)\right],
-\end{align*}
+\end{aligned}
+\end{equation}
 with
-\begin{align*}
+\begin{align}
 \mu_\alpha &\sim p(\mu_\alpha), \qquad \sigma_\alpha \sim p(\sigma_\alpha), \\
 \mu_\beta &\sim p(\mu_\beta), \qquad \sigma_\beta \sim p(\sigma_\beta), \\
 \sigma &\sim p(\sigma), \\
 \alpha_i \given \mu_\alpha, \sigma_\alpha &\sim p(\alpha_i \given \mu_\alpha, \sigma_\alpha), \qquad i = 1, \dots, I, \\
 \beta_i \given \mu_\beta, \sigma_\beta &\sim p(\beta_i \given \mu_\beta, \sigma_\beta), \qquad i = 1, \dots, I, \\
 y_{ij} \given \alpha_i, \beta_i, \sigma &\sim p(y_{ij} \given \alpha_i, \beta_i, \sigma), \qquad i = 1, \dots, I,\ j = 1, \dots, J.
-\end{align*}
+\end{align}
 
 %=====================================================
 \section{Example: eight schools}
 Run a coaching program to prepare students for the SAT verbal test. Some students get coached and others don't. Everyone took the test. Comparing the two groups' scores gives that school's estimated effect $y_j$.
 
 $y_j$ is a number for each school ($j$ labels schools):
-\[
+\begin{equation}
 y_j = \text{average score (coached)} - \text{average score (uncoached)},
-\]
+\end{equation}
 and $\sigma_j$ is its standard error. The model for the observed effect is
-\[
+\begin{equation}
 y_j = \theta_j + \varepsilon_j, \qquad \varepsilon_j \sim \Normal(0, \sigma_j^2).
-\]
+\end{equation}
 
 \begin{center}
 \begin{tikzpicture}
@@ -178,84 +183,84 @@ y_j = \theta_j + \varepsilon_j, \qquad \varepsilon_j \sim \Normal(0, \sigma_j^2)
 \end{tikzpicture}
 \end{center}
 
-\[
+\begin{equation}
 p(\mu, \tau, \theta_{1:8}, y \given \sigma_{1:8}) = p(\mu)\,p(\tau)\prod_{j=1}^{8}p(\theta_j \given \mu, \tau)\,p(y_j \given \theta_j, \sigma_j),
-\]
+\end{equation}
 with
-\begin{align*}
+\begin{align}
 \mu &\sim \Normal(0, 5^2), \\
 \tau &\sim \text{Half-Cauchy}(0, 5), \\
 \theta_j \given \mu, \tau &\sim \Normal(\theta_j \given \mu, \tau^2), \qquad j = 1, \dots, 8, \\
 y_j \given \theta_j, \sigma_j &\sim \Normal(y_j \given \theta_j, \sigma_j^2), \qquad j = 1, \dots, 8.
-\end{align*}
+\end{align}
 Here $\tau$ and $\sigma_j$ are standard deviations; the $\sigma_j$ are known.
 
 %=====================================================
 \section{Model selection}
 \subsection{Marginal likelihood}
 Suppose that we have different models, each labeled by $m \in \set{1, \dots, K}$, with likelihood $p(y \given X, \theta_m, m)$ and prior $p(\theta_m \given m)$. Conditioning on $m$ specifies which model is being considered. Each model may have its own likelihood, parameters and prior. We compute
-\[
+\begin{equation}
 p(m \given y, X) \propto p(y \given X, m)\,p(m)
-\]
+\end{equation}
 and choose the model $\hat m$ such that
-\[
+\begin{equation}
 \hat m = \operatorname*{arg\,max}_m\, p(m \given X, y).
-\]
+\end{equation}
 Here
-\[
+\begin{equation}
 p(y \given X, m) = \int p(y \given X, \theta_m, m)\,p(\theta_m \given m)\dd\theta_m
-\]
+\end{equation}
 is called the \emph{marginal likelihood} or \emph{model evidence}.
 
 \subsection{Leave-one-out predictive density}
 Another option is to ask how well a model predicts a data point that it has not seen. Let $y_{-j}$ be all the data except $y_j$, and let $\theta$ stand for all the parameters of the model (for eight schools, $\mu$, $\tau$ and $\theta_{1:8}$). The \emph{leave-one-out} (LOO) predictive density of $y_j$ is
-\[
+\begin{equation}
 p(y_j \given y_{-j}) = \int p(y_j \given \theta)\,p(\theta \given y_{-j})\dd\theta
 \approx \frac{1}{S}\sum_{s=1}^{S}p\bigl(y_j \given \theta^{(s)}\bigr),
 \qquad \theta^{(s)} \sim p(\theta \given y_{-j}).
-\]
+\end{equation}
 For eight schools, $p(y_j \given \theta^{(s)}) = \Normal\bigl(y_j \given \theta_j^{(s)}, \sigma_j^2\bigr)$.
 
 Adding over the data points gives a score for each model $m$, the \emph{expected log pointwise predictive density}:
-\[
+\begin{equation}
 \mathrm{elpd}_{\mathrm{loo}}^{(m)} = \sum_{j=1}^{8}\log p(y_j \given y_{-j}, m).
-\]
+\end{equation}
 The larger it is, the better the model predicts the left-out data.
 
 \subsection{LOO from the full posterior}
 Computed as above, we would have to fit the model again for every $j$. It can be avoided by using only draws from the full posterior $p(\theta \given y)$.
 
 \textbf{Step 1.} Write the full posterior with $y_j$ separated from $y_{-j}$. Bayes' rule on all the data is
-\[
+\begin{equation}
 p(\theta \given y) = \frac{p(\theta)\,p(y \given \theta)}{p(y)}.
-\]
+\end{equation}
 Given $\theta$, the data points are conditionally independent, so the likelihood splits, and the evidence splits by the product rule:
-\[
+\begin{equation}
 p(y \given \theta) = p(y_{-j} \given \theta)\,p(y_j \given \theta),
 \qquad
 p(y) = p(y_{-j})\,p(y_j \given y_{-j}).
-\]
+\end{equation}
 Substituting both and regrouping,
-\[
+\begin{equation}
 p(\theta \given y) = \underbrace{\frac{p(\theta)\,\new{p(y_{-j} \given \theta)}}{\new{p(y_{-j})}}}_{=\,p(\theta \given y_{-j})}\,\frac{\new{p(y_j \given \theta)}}{\new{p(y_j \given y_{-j})}}
 = \frac{\new{p(\theta \given y_{-j})}\,p(y_j \given \theta)}{p(y_j \given y_{-j})}.
-\]
+\end{equation}
 So the full posterior is the posterior from $y_{-j}$, updated with $y_j$.
 
 \textbf{Step 2.} Solve for $p(\theta \given y_{-j})$:
-\[
+\begin{equation}
 p(\theta \given y_{-j}) = \new{p(y_j \given y_{-j})}\,\frac{p(\theta \given y)}{\new{p(y_j \given \theta)}}.
-\]
+\end{equation}
 
 \textbf{Step 3.} Integrate over $\theta$ (the left side integrates to $1$):
-\[
+\begin{equation}
 \new{1} = p(y_j \given y_{-j})\,\new{\int}\frac{p(\theta \given y)}{p(y_j \given \theta)}\new{\dd\theta}.
-\]
+\end{equation}
 
 \textbf{Step 4.} Solve for $p(y_j \given y_{-j})$. The integral is a posterior expectation, estimated with the MCMC draws $\theta^{(s)} \sim p(\theta \given y)$:
-\[
+\begin{equation}
 \boxed{p(y_j \given y_{-j}) = \frac{1}{\E_{\theta \given y}\bigl[1/p(y_j \given \theta)\bigr]} \approx \left(\frac{1}{S}\sum_{s=1}^{S}\frac{1}{p\bigl(y_j \given \theta^{(s)}\bigr)}\right)^{-1}}
-\]
+\end{equation}
 
 \begin{remark}
 A few draws with a very small $p(y_j \given \theta^{(s)})$ can dominate this average and make it unstable. In practice the largest terms are smoothed (Pareto-smoothed importance sampling, PSIS; Vehtari et al., 2017), which is what ArviZ does.

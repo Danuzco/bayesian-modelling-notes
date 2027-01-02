@@ -1,4 +1,5 @@
 \input{preamble}
+\numberwithin{equation}{section}
 \title{Lecture 4: Classical Inference}
 \author{}\date{}
 
@@ -11,146 +12,146 @@ Here, I am going to talk about some of the most used methods for doing non-Bayes
 %=====================================================
 \section{Maximum likelihood estimation (MLE)}
 It is a form of point estimation. The goal is to find the parameter $\theta$:
-\begin{align*}
+\begin{align}
 \hat\theta_{\text{mle}} &= \arg\max_{\theta}\, p(Y \mid X, \theta) && \text{(estimator, } \hat\theta(Y)\text{)},\\
 \hat\theta_{\text{mle}} &= \arg\max_{\theta}\, p(y \mid x, \theta) && \text{(estimate)},
-\end{align*}
+\end{align}
 where
-\[
+\begin{equation}
 p(y \mid x, \theta) = p(y_1, \dots, y_N \mid x_1, \dots, x_N, \theta_1, \dots, \theta_K).
-\]
+\end{equation}
 Here $y = (y_1, \dots, y_N)\T$ and $x = (x_1, \dots, x_N)\T$ are vectors collecting the observations and the inputs, and $\theta = (\theta_1, \dots, \theta_K)\T$ is the vector of parameters.
 The maximum likelihood estimate is the value of $\theta$ that makes the data $y$ most likely.
 
 When the samples are independent and identically distributed (iid), then
-\[
+\begin{equation}
 p(y \mid x, \theta) = p(y_1 \mid x_1, \theta)\,p(y_2 \mid x_2, \theta)\cdots p(y_N \mid x_N, \theta) = \prod_{i=1}^{N} p(y_i \mid x_i, \theta).
-\]
+\end{equation}
 Normally, we use the log-likelihood:
-\[
+\begin{equation}
 \log p(y \mid x, \theta) = \sum_{i=1}^{N}\log p(y_i \mid x_i, \theta),
-\]
-\[
+\end{equation}
+\begin{equation}
 \hat\theta = \arg\max_{\theta}\sum_{i=1}^{N}\log p(y_i \mid x_i, \theta)
 \qquad\text{or}\qquad
 \hat\theta = \arg\min_{\theta}\left[-\sum_{i=1}^{N}\log p(y_i \mid x_i, \theta)\right].
-\]
+\end{equation}
 Alternatively, one may want to maximize the joint likelihood:
-\[
+\begin{equation}
 \hat\theta = \arg\min_{\theta}\left[-\sum_{i=1}^{N}\log p(y_i, x_i \mid \theta)\right].
-\]
+\end{equation}
 
 \begin{example}[Bernoulli distribution]
-\[
+\begin{equation}
 p(Y = y_i \mid \theta) = \theta^{y_i}(1-\theta)^{1-y_i}, \qquad y_i \in \set{0,1}.
-\]
+\end{equation}
 In that case, we aim to find
-\[
+\begin{equation}
 \hat\theta = \arg\max_{\theta}\sum_{i=1}^{N}\log p(Y = y_i \mid \theta),
-\]
-\[
+\end{equation}
+\begin{equation}
 L(\theta) = \sum_{i=1}^{N}\log\left[\theta^{y_i}(1-\theta)^{1-y_i}\right] = \sum_{i=1}^{N}\left[\new{y_i\log\theta + (1-y_i)\log(1-\theta)}\right].
-\]
-\[
+\end{equation}
+\begin{equation}
 \frac{\partial L}{\partial\theta} = \sum_{i=1}^{N}\left(y_i\new{\frac{1}{\theta}} - (1-y_i)\new{\frac{1}{1-\theta}}\right)
 = \sum_{i=1}^{N}\left(\frac{y_i}{\theta} \new{{}+ \frac{y_i - 1}{1-\theta}}\right)
 = \sum_{i=1}^{N}\frac{\new{y_i(1-\theta) + \theta(y_i - 1)}}{\new{\theta(1-\theta)}} = 0.
-\]
+\end{equation}
 Thus
-\[
+\begin{equation}
 \sum_{i}\left(\new{y_i - y_i\theta + \theta y_i - \theta}\right) = 0
 \ \Rightarrow\
 \sum_{i=1}^{N} y_i - \theta\underbrace{\sum_{i=1}^{N} 1}_{\new{N}} = 0
 \ \Rightarrow\
 \boxed{\hat\theta = \frac{1}{N}\sum_{i=1}^{N} y_i}\quad\text{(MLE)}.
-\]
+\end{equation}
 \end{example}
 
 %=====================================================
 \section{Confidence intervals}
 A $100(1-\alpha)\%$ \emph{confidence interval} for a parameter $\theta$ is any interval $I = (l, u)$ such that
-\[
+\begin{equation}
 p(\theta \in I) = 1 - \alpha.
-\]
+\end{equation}
 Here $\theta$ is fixed and the interval $I$ is random (it is computed from the sample), so the probability refers to $I$.
 To study confidence intervals (CI) we need sampling distributions.
 
 \begin{theorem}
 Let a population be normally distributed. This is, there is a random variable $X_i \sim \Normal(\mu, \sigma^2)$. Then, if a sample of size $n$ is drawn from the population, the sampling mean $\bar X = \frac1n\sum_i X_i$ satisfies
-\[
+\begin{equation}
 \bar X \sim \Normal\left(\mu, \frac{\sigma^2}{n}\right),
 \qquad
 Z = \frac{\bar X - \mu}{\sigma/\sqrt n} \sim \Normal(0,1),
-\]
+\end{equation}
 with $\sigma/\sqrt n$ the \emph{standard error}.
 \end{theorem}
 
 So, we aim to set a CI to estimate something about a population parameter:
-\[
+\begin{equation}
 p\big(|\bar X - \mu| < x\big) = 1 - \alpha
 \ \Rightarrow\
 p\left(\frac{|\bar X - \mu|}{\new{\sigma/\sqrt n}} < \frac{x}{\new{\sigma/\sqrt n}}\right) = 1 - \alpha,
-\]
-\[
+\end{equation}
+\begin{equation}
 p\big(|Z| < z_\alpha\big) = 1 - \alpha
 \ \Rightarrow\
 p(\new{-z_\alpha < Z < z_\alpha}) = 1 - \alpha.
-\]
+\end{equation}
 Then
-\[
+\begin{equation}
 -z_\alpha < \frac{\bar X - \mu}{\sigma/\sqrt n} < z_\alpha
 \ \Rightarrow\
 -z_\alpha\new{\frac{\sigma}{\sqrt n}} < \bar X - \mu < z_\alpha\new{\frac{\sigma}{\sqrt n}}.
-\]
+\end{equation}
 Multiplying by minus,
-\[
+\begin{equation}
 \new{z_\alpha}\frac{\sigma}{\sqrt n} \mathrel{\new{>}} \new{\mu - \bar X} \mathrel{\new{>}} \new{-z_\alpha}\frac{\sigma}{\sqrt n}
 \ \Rightarrow\
 \new{\bar X} - z_\alpha\frac{\sigma}{\sqrt n} < \mu < \new{\bar X} + z_\alpha\frac{\sigma}{\sqrt n}.
-\]
+\end{equation}
 The interval is
-\[
+\begin{equation}
 \left[\bar X - z_\alpha\frac{\sigma}{\sqrt n},\ \bar X + z_\alpha\frac{\sigma}{\sqrt n}\right].
-\]
+\end{equation}
 We only need to find $z_\alpha$:
-\[
+\begin{equation}
 p(-z_\alpha < Z < z_\alpha) = 1 - \alpha
 \ \Rightarrow\
 \new{p(Z \le z_\alpha) - p(Z \le -z_\alpha)} = 1 - \alpha,
-\]
+\end{equation}
 where $p(Z \le -z_\alpha) = p(Z > z_\alpha) = 1 - p(Z \le z_\alpha)$. Hence
-\[
+\begin{equation}
 \new{2}p(Z \le z_\alpha) \new{{}- 1} = 1 - \alpha
 \ \Rightarrow\
 p(Z \le z_\alpha) = \new{1 - \frac{\alpha}{2}}.
-\]
+\end{equation}
 (This value is often written $z_{\alpha/2}$; e.g.\ $z_\alpha = 1.96$ for $\alpha = 0.05$.)
 
 \begin{example}
 The shopping times of customers at a local mall are normally distributed, with known population standard deviation $\sigma = 20$ minutes. A random sample of $n = 64$ shoppers had a mean shopping time of $\bar x = 75$ minutes. Find the $95\%$ confidence interval for the population mean $\mu$.
 
 With $\alpha = 0.05$, $p(Z \le z_\alpha) = 1 - \alpha/2 = 0.975$ gives $z_\alpha = 1.96$, and
-\[
+\begin{equation}
 z_\alpha\frac{\sigma}{\sqrt n} = 1.96\times\frac{20}{\new{\sqrt{64}}} = 1.96\times\new{2.5} = \new{4.9}.
-\]
+\end{equation}
 The interval is
-\[
+\begin{equation}
 \left[\bar x - z_\alpha\frac{\sigma}{\sqrt n},\ \bar x + z_\alpha\frac{\sigma}{\sqrt n}\right] = [75 - 4.9,\ 75 + 4.9] = \new{[70.1,\ 79.9]} \text{ minutes}.
-\]
+\end{equation}
 \end{example}
 
 \begin{theorem}
 Let $X_i$ be random variables, $X_i \sim \Normal(\mu, \sigma^2)$, and $S^2$ be the sampling variance. Then
-\[
+\begin{equation}
 T = \frac{\bar X - \mu}{S/\sqrt n} \sim t(n-1).
-\]
+\end{equation}
 \end{theorem}
 In the same way,
-\[
+\begin{equation}
 p(-t_\alpha < T < t_\alpha) = 1 - \alpha
 \ \Rightarrow\
 \left[\bar X - t_\alpha\frac{S}{\sqrt n},\ \bar X + t_\alpha\frac{S}{\sqrt n}\right].
-\]
+\end{equation}
 
 %=====================================================
 \section{Hypothesis testing}
@@ -162,14 +163,14 @@ A \emph{hypothesis} is a statement about population parameters. We have two hypo
 $H_0$ is assumed to be true, and it is either rejected or not rejected. Null hypothesis: no change.
 
 $\alpha$: significance level.
-\begin{align*}
+\begin{align}
 p(\text{reject } H_0 \mid H_0 \text{ true}) &= \alpha,\\
 p(\text{not reject } H_0 \mid H_0 \text{ false}) &= \beta,\\
 p(\text{reject } H_0 \mid H_0 \text{ false}) &= 1 - \beta.
-\end{align*}
+\end{align}
 
 We need a statistic and a rejection region. We can have
-\[
+\begin{equation}
 \begin{cases}
 H_0: \theta = \theta_0\\
 H_1: \theta > \theta_0
@@ -184,13 +185,13 @@ H_1: \theta < \theta_0
 H_0: \theta = \theta_0\\
 H_1: \theta \neq \theta_0
 \end{cases}
-\]
+\end{equation}
 $H_1$ is contradictory to $H_0$.
 
 How to find the rejection region? We set
-\[
+\begin{equation}
 p(\text{type I error}) = \alpha.
-\]
+\end{equation}
 
 A general procedure for a hypothesis test:
 \begin{enumerate}[nosep]
@@ -205,24 +206,24 @@ A general procedure for a hypothesis test:
 A cigarette manufacturer claims that the mean nicotine content of its brand B cigarettes is at most $1.5$ mg. Inspectors suspect that the mean is higher, and take a random sample of $30$ cigarettes. Assuming that the nicotine content is normally distributed with known standard deviation $\sigma = 0.2$ mg, define a suitable test and find the critical value and the rejection region at the $5\%$ significance level.\footnote{Adapted from Devore, \emph{Probability and Statistics for Engineering and the Sciences} (8th ed.), Section 8.1 and Example 8.5, which use a sample of $32$ cigarettes.}
 
 $n = 30$, $\alpha = 0.05$, $X \sim \Normal(\mu, \sigma^2)$,
-\[
+\begin{equation}
 H_0: \mu \le 1.5\ \text{mg}, \qquad H_1: \mu > 1.5\ \text{mg}.
-\]
+\end{equation}
 I need a statistic to compare to $\mu$: that is $\bar X$.
-\begin{align*}
+\begin{align}
 p(\bar X > x_c) &= 0.05,\\
 p\left(\frac{\bar X - \mu}{\sigma/\sqrt n} > z\right) &= 0.05,\\
 1 - p\left(\frac{\bar X - \mu}{\sigma/\sqrt n} \le z\right) &= 0.05,\\
 p\left(\frac{\bar X - \mu}{\sigma/\sqrt n} \le z\right) &= 0.95 \ \Rightarrow\ z = 1.64.
-\end{align*}
+\end{align}
 Rejection region:
-\[
+\begin{equation}
 \boxed{\bar X > \mu + 1.64\frac{\sigma}{\sqrt n}}
-\]
+\end{equation}
 with $\mu = 1.5$ mg. Numerically,
-\[
+\begin{equation}
 x_c = 1.5 + 1.64\times\frac{0.2}{\new{\sqrt{30}}} \approx 1.5 + \new{0.060} = \new{1.56}\ \text{mg},
-\]
+\end{equation}
 so we reject $H_0$ when the sample mean nicotine content exceeds about $1.56$ mg.
 \end{example}
 

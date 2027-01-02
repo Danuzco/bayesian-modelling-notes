@@ -1,4 +1,5 @@
 \input{preamble}
+\numberwithin{equation}{section}
 \title{Lecture 8: Markov Chain Monte Carlo}
 \author{}\date{}
 
@@ -7,65 +8,65 @@
 
 \section{Motivation: sampling instead of integrating}
 For non-conjugate families in the Bayes rule
-\[
+\begin{equation}
 p(\theta \mid y) = \frac{p(y \mid \theta)\,p(\theta)}{p(y)},
-\]
+\end{equation}
 the main issue is to compute
-\[
+\begin{equation}
 p(y) = \int \mathrm{d}\theta'\,p(y \mid \theta')\,p(\theta').
-\]
+\end{equation}
 Also, it is hard to make predictions using
-\[
+\begin{equation}
 p(\tilde y \mid y) = \int \mathrm{d}\theta\,p(\tilde y \mid \theta)\,p(\theta \mid y).
-\]
+\end{equation}
 Instead of finding the integral, we can sample $N$ $\theta$s from $p(\theta \mid y)$. This is, we can generate $\set{\theta^{(i)}}_{i=1}^{N}$, where
-\[
+\begin{equation}
 \theta^{(i)} \sim p(\theta \mid y),
-\]
+\end{equation}
 and then use
-\[
+\begin{equation}
 p(\tilde y \mid y) = \E_{\theta \sim p(\theta \mid y)}\left[p(\tilde y \mid \theta)\right] \approx \frac1N\sum_{i=1}^{N}p(\tilde y \mid \theta^{(i)}).
-\]
+\end{equation}
 But notice that I also need $\tilde y$. So, what is actually done is to sample an
-\[
+\begin{equation}
 \tilde y^{(i)} \sim p(\tilde y \mid \theta^{(i)})
-\]
+\end{equation}
 for each $\theta^{(i)} \sim p(\theta \mid y)$, where $y$ is known. Then we have a set $\set{\tilde y^{(i)}}_{i=1}^{N}$.
 
 We never get $p(\tilde y \mid y)$ in closed form; we only get samples from it, from which any expectation can be approximated.
 
 \begin{example}[Sampling from the exponential distribution]
 The exponential PDF is
-\[
+\begin{equation}
 f(x) = \lambda e^{-\lambda x}, \qquad x > 0,\ \lambda > 0.
-\]
+\end{equation}
 We want to get samples from $f(x)$. This is, $x \sim f(x)$. The CDF is
-\[
+\begin{equation}
 F_X(x) = P(X \le x) = \int_0^x \new{\lambda e^{-\lambda u}}\dd u = \new{1 - e^{-\lambda x}},
-\]
+\end{equation}
 where $0 \le F_X(x) \le 1$. For sampling, we can generate
-\[
+\begin{equation}
 u \sim \operatorname{Uniform}(0,1)
-\]
+\end{equation}
 and make $F_X(x) = u$. Thus $e^{-\lambda x} = 1 - u$, and then we have
-\[
+\begin{equation}
 -\lambda x = \new{\log}(1 - u) \ \Rightarrow\ x = \new{-\frac{1}{\lambda}}\log(1 - u).
-\]
+\end{equation}
 \end{example}
 
 \begin{example}[Sampling from a multivariate normal]
 To sample from $\Normal(x \mid \mu, \Sigma)$ we can use
-\[
+\begin{equation}
 x = Lz + \mu, \qquad z \sim \Normal(0, I),
-\]
+\end{equation}
 where $LL^{\top} = \Sigma$ is the Cholesky factorization of $\Sigma$. Notice that
-\[
+\begin{equation}
 \E(x) = L\,\new{\E(z)} + \new{\E(\mu)} = \new{\mu}
-\]
+\end{equation}
 and
-\[
+\begin{equation}
 \Cov(x) = \E\left((x - \mu)(x - \mu)^{\top}\right) = \E\left[\new{Lzz^{\top}L^{\top}}\right] = \new{L}\underbrace{\E(zz^{\top})}_{\new{I}}\new{L^{\top}} = \new{\Sigma},
-\]
+\end{equation}
 and therefore $\Cov(x) = LL^{\top} = \Sigma$.
 
 Sampling $z \sim \Normal(0, I)$ is done using, for example, the Box--Muller method in $O(d)$, where $d$ is the size of the vector $x$. The overall cost of sampling $x \sim \Normal(x \mid \mu, \Sigma)$ is $O(d^3)$, which includes the cost of computing the Cholesky factorization ($O(d^3)$).
@@ -83,9 +84,9 @@ New samples are added to the sequence in two steps:
 
 \subsection{Formal derivation}
 The problem is that we need to sample from a target distribution
-\[
+\begin{equation}
 \pi(x) = \frac{\tilde\pi(x)}{Z},
-\]
+\end{equation}
 where we can only evaluate $\tilde\pi(x)$ and $Z$ is unknown.
 
 To generate samples using the Metropolis--Hastings algorithm, we use a \emph{proposal distribution} $r(y \mid x)$ that we choose and from which it is easy to sample.
@@ -101,151 +102,151 @@ How do we decide whether to accept the candidate $y$?
 \item Return to step 2.
 \end{enumerate}
 where
-\[
+\begin{equation}
 \alpha(y \mid x) = \min\Bigg\{1,\ \underbrace{\frac{\tilde\pi(y)\,r(x \mid y)}{\tilde\pi(x)\,r(y \mid x)}}_{\rho}\Bigg\}.
-\]
+\end{equation}
 If $\rho \ge 1$, we always accept $y$. If $\rho < 1$, we accept $y$ with probability $\rho$.
 
 \subsection{Why $\alpha(y \mid x)$?}
 Suppose that at step $t$ we have $X_t \sim \pi(\cdot)$. We would like the next state to have the same distribution, so that $X_{t+1} \sim \pi(\cdot)$ as well. Can we find a transition probability $p(y \mid x)$ that accomplishes that? This is,
-\[
+\begin{equation}
 P(X_{t+1} = y) = \sum_x p(y \mid x)\,\pi(x).
-\]
+\end{equation}
 We want a transition rule such that
-\[
+\begin{equation}
 \pi(y) = \sum_x p(y \mid x)\,\pi(x).
-\]
+\end{equation}
 This is, given many copies of the chain, each state distributed according to $\pi(\cdot)$: after every copy takes one step, what fraction do we expect to find at $y$?
 
 One way of having stationarity is \emph{detailed balance}:
-\[
+\begin{equation}
 \pi(x)\,p(y \mid x) = \pi(y)\,p(x \mid y).
-\]
+\end{equation}
 Thus
-\[
+\begin{equation}
 \sum_x p(y \mid x)\,\pi(x) = \sum_x \new{\pi(y)\,p(x \mid y)} = \new{\pi(y)}\underbrace{\sum_x p(x \mid y)}_{\new{1}} = \pi(y).
-\]
+\end{equation}
 
 The probability of a candidate $Y = y$ being accepted ($A$), given $X_t = x$, is
-\[
+\begin{equation}
 P(Y = y, A \mid X_t = x) = P(A \mid Y = y, X_t = x)\,P(Y = y \mid X_t = x).
-\]
+\end{equation}
 That is the same as saying
-\[
+\begin{equation}
 \underbrace{P(X_{t+1} = y \mid X_t = x)}_{\new{p(y \mid x)}} = \underbrace{P(A \mid Y = y, X_t = x)}_{\new{\alpha(y \mid x)}}\,\underbrace{P(Y = y \mid X_t = x)}_{\new{r(y \mid x)}}.
-\]
+\end{equation}
 Finally, for $y \neq x$,
-\[
+\begin{equation}
 p(y \mid x) = \alpha(y \mid x)\,r(y \mid x).
-\]
+\end{equation}
 (For $y = x$, rejections also add probability, but detailed balance holds trivially when $y = x$.)
 Now, I replace $p(y \mid x)$ into the detailed balance equation
-\[
+\begin{equation}
 \pi(x)\,p(y \mid x) = \pi(y)\,p(x \mid y),
-\]
-\[
+\end{equation}
+\begin{equation}
 \pi(x)\,\new{\alpha(y \mid x)\,r(y \mid x)} = \pi(y)\,\new{\alpha(x \mid y)\,r(x \mid y)},
-\]
+\end{equation}
 where $x \to y$ means the chain starts at $x$ and proposes $y$, and
-\[
+\begin{equation}
 \alpha(x \mid y) = P(A \mid Y = x, X_t = y) \qquad (y \to x:\ \text{starts at } y \text{ and proposes } x).
-\]
+\end{equation}
 Then
-\[
+\begin{equation}
 \alpha(y \mid x) = \underbrace{\frac{\pi(y)\,r(x \mid y)}{\pi(x)\,r(y \mid x)}}_{\new{\rho}}\,\alpha(x \mid y)
 \ \Rightarrow\
 \alpha(y \mid x) = \new{\rho}\,\alpha(x \mid y).
-\]
+\end{equation}
 Since $\pi(y)/\pi(x) = \tilde\pi(y)/\tilde\pi(x)$, $Z$ is not needed. MH makes the larger of the two acceptance probabilities equal to $1$: if $\rho < 1$, it takes $\alpha(x \mid y) = 1$, so $\alpha(y \mid x) = \rho$; if $\rho \ge 1$, it takes $\alpha(y \mid x) = 1$ (and then $\alpha(x \mid y) = 1/\rho$). Finally,
-\[
+\begin{equation}
 \alpha(y \mid x) = \min(1, \rho).
-\]
+\end{equation}
 
 %=====================================================
 \section{Hamiltonian Monte Carlo (HMC)}
 HMC is particularly suited for continuous differentiable density distributions.
 
 HMC introduces momentum variables $q$ and draws from a joint distribution
-\[
+\begin{equation}
 p(q, \theta) = p(q \mid \theta)\,p(\theta).
-\]
+\end{equation}
 For most applications,
-\[
+\begin{equation}
 p(q \mid \theta) = p(q) = \Normal(0, \Sigma).
-\]
+\end{equation}
 Normally $\Sigma = I$ or it is estimated from warm-up.
 
 The negative log of $p(q, \theta)$ defines a Hamiltonian:
-\[
+\begin{equation}
 H(q, \theta) = -\log\big(p(q, \theta)\big) = \new{-\log\big(p(q \mid \theta)\big) - \log\big(p(\theta)\big)},
-\]
-\[
+\end{equation}
+\begin{equation}
 H(q, \theta) = \new{K(q \mid \theta)} + \new{V(\theta)},
-\]
+\end{equation}
 where $K(q \mid \theta) = -\log[p(q \mid \theta)]$ is called the \emph{kinetic energy} and $V(\theta) = -\log(p(\theta))$ is called the \emph{potential energy}.
 
 \subsection{Generating transitions}
 Starting from the current value of $\theta$, a transition to a new state is generated in two stages:
 \begin{enumerate}
 \item A value for $q$ is drawn, independently of the current value of $\theta$:
-\[
+\begin{equation}
 q \sim p(q) = \Normal(q \mid 0, \Sigma).
-\]
+\end{equation}
 \item $q$ and $\theta$ are evolved according to
-\[
+\begin{equation}
 \frac{\mathrm{d}\theta}{\mathrm{d}t} = \nabla_q H = \nabla_q \new{K(q)},
 \qquad
 \frac{\mathrm{d}q}{\mathrm{d}t} = -\nabla_\theta H = -\nabla_\theta \new{V(\theta)}.
-\]
+\end{equation}
 Thus
-\[
+\begin{equation}
 \frac{\mathrm{d}\theta}{\mathrm{d}t} = \nabla_q K(q), \qquad \frac{\mathrm{d}q}{\mathrm{d}t} = -\nabla_\theta V(\theta).
-\]
+\end{equation}
 \end{enumerate}
 
 \subsection{Leapfrog integrator}
 This algorithm takes discrete steps of some small time interval $\varepsilon$. Leapfrog begins by drawing a fresh momentum value
-\[
+\begin{equation}
 q \sim \Normal(q \mid 0, \Sigma)
-\]
+\end{equation}
 and then updates are done as
-\begin{align*}
+\begin{align}
 q &\leftarrow q - \frac{\varepsilon}{2}\nabla_\theta V(\theta),\\
 \theta &\leftarrow \theta + \varepsilon\,\nabla_q K(q),\\
 q &\leftarrow q - \frac{\varepsilon}{2}\nabla_\theta V(\theta).
-\end{align*}
+\end{align}
 By applying $L$ leapfrog steps, a total time $L\varepsilon$ is simulated. The resulting state after $L$ repetitions is denoted $(\tilde q, \tilde\theta)$.
 
 For the Gaussian momentum, $K(q) = \frac12 q^{\top}\Sigma^{-1}q$ up to a constant, so the position step is $\theta \leftarrow \theta + \varepsilon\,\Sigma^{-1}q$: the position moves \emph{along} the momentum, with a plus sign.
 
 \subsection{Metropolis accepting step}
 The leapfrog integrator does not conserve $H$ exactly, so the proposal $(\tilde q, \tilde\theta)$ is accepted with probability
-\[
+\begin{equation}
 \alpha(q, \theta, \tilde q, \tilde\theta) = \min\Big[1,\ \exp\big(\new{H(q, \theta) - H(\tilde q, \tilde\theta)}\big)\Big].
-\]
+\end{equation}
 This is the Metropolis ratio for the joint target $p(q, \theta) \propto e^{-H(q, \theta)}$:
-\[
+\begin{equation}
 \frac{p(\tilde q, \tilde\theta)}{p(q, \theta)} = \frac{e^{-H(\tilde q, \tilde\theta)}}{e^{-H(q, \theta)}} = \new{e^{H(q, \theta) - H(\tilde q, \tilde\theta)}}.
-\]
+\end{equation}
 If $\tilde\theta$ is accepted, it is the next state; otherwise the chain stays at $\theta$. The momentum is discarded either way, and a fresh one is drawn at the next iteration. If the dynamics were simulated exactly, $H$ would be conserved and every proposal would be accepted.
 
 \subsection{Aside: where Hamilton's equations come from}
 In classical mechanics a system with coordinates $q$ is described by a Lagrangian $L(q, \dot q, t)$, and its path makes the action
-\[
+\begin{equation}
 S = \int L(q, \dot q, t)\dd t
-\]
+\end{equation}
 stationary. This gives the \emph{Euler--Lagrange equations}
-\[
+\begin{equation}
 \frac{\partial L}{\partial q} - \frac{\mathrm{d}}{\mathrm{d}t}\frac{\partial L}{\partial \dot q} = 0.
-\]
+\end{equation}
 Hamilton then defined, with momenta $p_i = \partial L/\partial \dot q_i$,
-\[
+\begin{equation}
 H(q, p, t) = \sum_i \dot q_i\,p_i - L(q, \dot q, t),
-\]
+\end{equation}
 and the Euler--Lagrange equations become the first-order system
-\[
+\begin{equation}
 \frac{\mathrm{d}q}{\mathrm{d}t} = \frac{\partial H}{\partial p}, \qquad \frac{\mathrm{d}p}{\mathrm{d}t} = -\frac{\partial H}{\partial q}.
-\]
+\end{equation}
 \emph{Notation:} in this aside $q$ is the position and $p$ the momentum, as in physics. In HMC above the position is $\theta$ and the momentum is $q$, so $\mathrm{d}\theta/\mathrm{d}t = \nabla_q H$ and $\mathrm{d}q/\mathrm{d}t = -\nabla_\theta H$ are the same equations.
 
 %=====================================================
@@ -257,18 +258,18 @@ Run $M$ chains with $N$ draws each (after warm-up), from dispersed starting poin
 \item $\bar\theta = \dfrac1M\displaystyle\sum_{m=1}^{M}\bar\theta_m$ be the average over all chains.
 \end{itemize}
 The \emph{within-chain} variance $W$ and the \emph{between-chain} variance $B$ are
-\[
+\begin{equation}
 W = \frac1M\sum_{m=1}^{M}s_m^2, \qquad
 B = \frac{N}{M-1}\sum_{m=1}^{M}\big(\bar\theta_m - \bar\theta\big)^2,
-\]
+\end{equation}
 where $B$ measures how much the chains differ from each other. They are combined into an estimate of the posterior variance,
-\[
+\begin{equation}
 \hat V = \frac{N-1}{N}\,W + \frac1N\,B,
-\]
+\end{equation}
 and the \emph{potential scale reduction factor} is
-\[
+\begin{equation}
 \hat R = \sqrt{\frac{\hat V}{W}}.
-\]
+\end{equation}
 If the chains have mixed, they all explore the same distribution, $B$ is comparable to $W$, and $\hat R \approx 1$: this is the sign of convergence. A value clearly above $1$ means the chains have not yet agreed, and they should be run longer.
 
 %=====================================================
