@@ -1,7 +1,7 @@
 # Lecture 6 · Kalman Filters
 
 📄 **[Handwritten notes](lecture06_kalman_filters.pdf)** (18 pages)  
-📝 **[Typeset version (LaTeX)](lecture06_kalman_filters_typeset.pdf)** (11 pages, [source](latex/lecture06_kalman_filters_typeset.tex))
+📝 **[Typeset version (LaTeX)](lecture06_kalman_filters_typeset.pdf)** (8 pages, [source](latex/lecture06_kalman_filters_typeset.tex))
 
 ## Outline
 
@@ -11,7 +11,7 @@
 - Prediction step: mean and covariance
 - Update step with the linear Gaussian systems of Lecture 5
 - From the information form to the usual gain form with the Woodbury identity
-- Summary of the Kalman filter, inference and forecasting
+- Summary of the Kalman filter
 
 ## Code
 
