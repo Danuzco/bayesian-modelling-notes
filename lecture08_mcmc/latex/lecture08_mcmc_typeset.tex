@@ -7,33 +7,33 @@
 \maketitle
 
 \section{Motivation: sampling instead of integrating}
-For non-conjugate families in the Bayes rule
+If the prior is not conjugate, Bayes' rule
 \begin{equation}
-p(\theta \mid y) = \frac{p(y \mid \theta)\,p(\theta)}{p(y)},
+p(\theta \mid y) = \frac{p(y \mid \theta)\,p(\theta)}{p(y)}
 \end{equation}
-the main issue is to compute
+is hard to use, because the integral
 \begin{equation}
-p(y) = \int \mathrm{d}\theta'\,p(y \mid \theta')\,p(\theta').
+p(y) = \int p(y \mid \theta')\,p(\theta')\dd\theta'
 \end{equation}
-Also, it is hard to make predictions using
+usually has no closed form, and computing it numerically is too expensive when there are many parameters. Predictions have the same problem:
+\begin{equation}\label{eq:predictive}
+p(\tilde y \mid y) = \int p(\tilde y \mid \theta)\,p(\theta \mid y)\dd\theta.
+\end{equation}
+Suppose that we could draw $N$ samples from the posterior,
 \begin{equation}
-p(\tilde y \mid y) = \int \mathrm{d}\theta\,p(\tilde y \mid \theta)\,p(\theta \mid y).
+\theta^{(i)} \sim p(\theta \mid y), \qquad i = 1, \dots, N.
 \end{equation}
-Instead of finding the integral, we can sample $N$ $\theta$s from $p(\theta \mid y)$. This is, we can generate $\set{\theta^{(i)}}_{i=1}^{N}$, where
+Then, for any value of $\tilde y$, we could replace the integral by an average:
 \begin{equation}
-\theta^{(i)} \sim p(\theta \mid y),
+p(\tilde y \mid y) = \E_{\theta \mid y}\left[p(\tilde y \mid \theta)\right] \approx \frac1N\sum_{i=1}^{N}p(\tilde y \mid \theta^{(i)}).
 \end{equation}
-and then use
+In practice, we usually simulate the predictions instead. For each $\theta^{(i)}$ we draw one
 \begin{equation}
-p(\tilde y \mid y) = \E_{\theta \sim p(\theta \mid y)}\left[p(\tilde y \mid \theta)\right] \approx \frac1N\sum_{i=1}^{N}p(\tilde y \mid \theta^{(i)}).
+\tilde y^{(i)} \sim p(\tilde y \mid \theta^{(i)}).
 \end{equation}
-But notice that I also need $\tilde y$. So, what is actually done is to sample an
-\begin{equation}
-\tilde y^{(i)} \sim p(\tilde y \mid \theta^{(i)})
-\end{equation}
-for each $\theta^{(i)} \sim p(\theta \mid y)$, where $y$ is known. Then we have a set $\set{\tilde y^{(i)}}_{i=1}^{N}$.
+Each pair $(\theta^{(i)}, \tilde y^{(i)})$ is then a sample from $p(\tilde y \mid \theta)\,p(\theta \mid y) = p(\tilde y, \theta \mid y)$. If we ignore the $\theta^{(i)}$, which is the same as integrating over $\theta$ in~\eqref{eq:predictive}, the $\tilde y^{(i)}$ are samples from $p(\tilde y \mid y)$. With them we can approximate the mean, the variance or any other expectation of $\tilde y$.
 
-We never get $p(\tilde y \mid y)$ in closed form; we only get samples from it, from which any expectation can be approximated.
+But how do we sample from $p(\theta \mid y)$ if we do not know $p(y)$? The next two examples show direct methods, which work for distributions that we know completely. For the posterior we need another method: Markov chain Monte Carlo, which only needs the product $p(y \mid \theta)\,p(\theta)$.
 
 \begin{example}[Sampling from the exponential distribution]
 The exponential PDF is
@@ -65,9 +65,9 @@ where $LL^{\top} = \Sigma$ is the Cholesky factorization of $\Sigma$. Notice tha
 \end{equation}
 and
 \begin{equation}
-\Cov(x) = \E\left((x - \mu)(x - \mu)^{\top}\right) = \E\left[\new{Lzz^{\top}L^{\top}}\right] = \new{L}\underbrace{\E(zz^{\top})}_{\new{I}}\new{L^{\top}} = \new{\Sigma},
+\Var(x) = \E\left((x - \mu)(x - \mu)^{\top}\right) = \E\left[\new{Lzz^{\top}L^{\top}}\right] = \new{L}\underbrace{\E(zz^{\top})}_{\new{I}}\new{L^{\top}} = \new{\Sigma},
 \end{equation}
-and therefore $\Cov(x) = LL^{\top} = \Sigma$.
+and therefore $\Var(x) = LL^{\top} = \Sigma$.
 
 Sampling $z \sim \Normal(0, I)$ is done using, for example, the Box--Muller method in $O(d)$, where $d$ is the size of the vector $x$. The overall cost of sampling $x \sim \Normal(x \mid \mu, \Sigma)$ is $O(d^3)$, which includes the cost of computing the Cholesky factorization ($O(d^3)$).
 \end{example}
@@ -87,7 +87,7 @@ The problem is that we need to sample from a target distribution
 \begin{equation}
 \pi(x) = \frac{\tilde\pi(x)}{Z},
 \end{equation}
-where we can only evaluate $\tilde\pi(x)$ and $Z$ is unknown.
+where we can only evaluate $\tilde\pi(x)$ and $Z$ is unknown. In our case, $\pi$ is the posterior $p(\theta \mid y)$, $\tilde\pi$ is $p(y \mid \theta)\,p(\theta)$, and $Z$ is $p(y)$. (Here $y$ is the data; from now on in this section, $y$ is a candidate for the next sample.)
 
 To generate samples using the Metropolis--Hastings algorithm, we use a \emph{proposal distribution} $r(y \mid x)$ that we choose and from which it is easy to sample.
 
