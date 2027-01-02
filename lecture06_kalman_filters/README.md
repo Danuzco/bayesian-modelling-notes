@@ -6,10 +6,10 @@
 ## Outline
 
 - Probabilistic state-space models and the Markov assumptions
-- The Bayesian filtering equations: initialization, prediction, update
+- The Bayesian filtering equations: initialization, update, prediction
 - The linear Gaussian model
 - Prediction step: mean and covariance
-- Update step by completing the square
+- Update step with the linear Gaussian systems of Lecture 5
 - From the information form to the usual gain form with the Woodbury identity
 - Summary of the Kalman filter, inference and forecasting
 

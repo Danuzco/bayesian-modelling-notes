@@ -1,4 +1,5 @@
 \input{preamble}
+\numberwithin{equation}{section}
 \title{Lecture 6: Bayesian Filtering and the Kalman Filter}
 \author{}\date{}
 \newcommand{\mt}{\tilde m}
@@ -25,46 +26,48 @@ In a model of this type:
 \subsection{Markov assumptions}
 These models are Markovian: they form a Markov sequence. This means that $x_k$ given $x_{k-1}$ is independent of anything else,
 \begin{equation}
-  p(x_k \mid x_{0:k-1}, y_{1:k-1}) = p(x_k \mid x_{k-1}). \label{eq:markov1}
+  p(x_k \mid x_{0:k-1}, y_{1:k-1}) = p(x_k \mid x_{k-1}), \label{eq:markov1}
 \end{equation}
-Also, the past is independent of the future given the present,
+where $x_{0:k-1} = \set{x_0,\dots,x_{k-1}}$ are all the previous states and $y_{1:k-1} = \set{y_1,\dots,y_{k-1}}$ are all the previous measurements. Also, the past is independent of the future given the present,
 \begin{equation}
-  p(x_{k-1} \mid x_{k:T}, y_{k:T}) = p(x_{k-1} \mid x_k). \label{eq:markov2}
+  p(x_{k-1} \mid x_{k:T}, y_{k:T}) = p(x_{k-1} \mid x_k), \label{eq:markov2}
 \end{equation}
-The current measurement $y_k$ given the current state $x_k$ is conditionally independent of the measurement and state histories,
+where $T$ is the last time step. The current measurement $y_k$ given the current state $x_k$ is conditionally independent of the measurement and state histories,
 \begin{equation}
   p(y_k \mid x_{0:k}, y_{1:k-1}) = p(y_k \mid x_k). \label{eq:indcond}
 \end{equation}
 Finally, the initial state is distributed as $x_0 \sim p(x_0)$.
 
-\subsection{Joint distributions}
-Using the chain rule for probabilities, the joint distribution of the state values along $T$ time steps, $x_{0:T} = \set{x_0,\dots,x_T}$, is
-\begin{equation}
-  p(x_0,\dots,x_T) = p(x_0)\prod_{k=1}^{T} p(x_k \mid x_{0:k-1}).
-\end{equation}
-Under the Markov assumption this simplifies to
-\begin{equation}
-  p(x_{0:T}) = p(x_0)\prod_{k=1}^{T} p(x_k \mid x_{k-1}). \label{eq:prior-states}
-\end{equation}
-For the observations $y_{1:T} = \set{y_1,\dots,y_T}$, the conditional independence of the measurements gives
-\begin{equation}
-  p(y_{1:T} \mid x_{0:T}) = \prod_{k=1}^{T} p(y_k \mid x_k). \label{eq:lik-states}
-\end{equation}
-For a given $T$, we could simply find the posterior distribution of all the states by Bayes' rule,
-\begin{equation}
-  p(x_{0:T} \mid y_{1:T}) = \frac{p(y_{1:T} \mid x_{0:T})\, p(x_{0:T})}{p(y_{1:T})} \propto p(y_{1:T} \mid x_{0:T})\, p(x_{0:T}),
-\end{equation}
-where the likelihood is \eqref{eq:lik-states} and the prior is \eqref{eq:prior-states}. However, each new measurement adds one more state and we would have to compute the whole posterior again, so the number of computations at each time step keeps growing.
-
 %=====================================================
 \section{Bayesian filtering equations}
-The goal is to compute $p(x_k \mid y_{1:k})$, the probability of $x_k$ given the noisy measurements up to step $k$. It is called the \emph{filtering distribution}. Instead of treating the $T$ steps at once, it can be obtained recursively in three stages: initialization, prediction and update.
+The distribution of $x_k$ given the noisy measurements up to step $k$, $p(x_k \mid y_{1:k})$, is called the \emph{filtering distribution}. It can be obtained recursively, one time step at a time, in three stages: initialization, update and prediction.
 
 \subsection{Initialization}
 The recursion is initialized at $p(x_0)$, our belief about the state variable before any measurement is performed.
 
+\subsection{Update}
+Our goal is to estimate the state variable $x_k$ given the noisy observations $y_{1:k}$, that is, to find the filtering distribution $p(x_k \mid y_{1:k})$. Suppose that we already know something about $x_k$ from the previous observations $y_{1:k-1}$, and then a new observation $y_k$ arrives. How do we update what we know about $x_k$? The answer is Bayes' rule. For the observation $y_k$ alone, it gives
+\begin{equation}
+  p(x_k \mid y_k) = \frac{p(y_k \mid x_k)\, p(x_k)}{p(y_k)}.
+\end{equation}
+Conditioning each term also on the previous observations, so that the prior $p(x_k)$ becomes $p(x_k \mid y_{1:k-1})$, what we know about $x_k$ before observing $y_k$,
+\begin{equation}
+  p(x_k \mid \new{y_{1:k-1}}, y_k) = \frac{p(y_k \mid x_k, \new{y_{1:k-1}})\, p(x_k \mid \new{y_{1:k-1}})}{p(y_k \mid \new{y_{1:k-1}})}.
+\end{equation}
+By the conditional independence \eqref{eq:indcond}, $p(y_k \mid x_k, y_{1:k-1}) = p(y_k \mid x_k)$, and therefore
+\begin{equation}
+  p(x_k \mid y_{1:k}) = \frac{\new{p(y_k \mid x_k)}\, p(x_k \mid y_{1:k-1})}{p(y_k \mid y_{1:k-1})}. \label{eq:bayes}
+\end{equation}
+The denominator does not depend on $x_k$; it is the normalization constant,
+\begin{equation}
+  p(y_k \mid y_{1:k-1}) = \int p(y_k \mid x_k)\, p(x_k \mid y_{1:k-1}) \dd x_k. \label{eq:norm}
+\end{equation}
+It is also the predictive distribution of the next observation $y_k$ given the previous ones, so we can use it for forecasting, as we will see in Section~\ref{sec:forecasting}.
+
+In \eqref{eq:bayes} and \eqref{eq:norm}, $p(y_k \mid x_k)$ is the measurement model, which is given, but we still need $p(x_k \mid y_{1:k-1})$. This is what the prediction stage gives us.
+
 \subsection{Prediction}
-We want to make predictions about $x_k$ given the measurements $y_{1:k-1}$. Marginalizing the joint distribution of two consecutive states,
+We want to find $p(x_k \mid y_{1:k-1})$, our prediction of $x_k$ before observing $y_k$. Marginalizing the joint distribution of two consecutive states,
 \begin{equation}
   p(x_k) = \int p(x_k, x_{k-1}) \dd x_{k-1} = \int p(x_k \mid x_{k-1})\, p(x_{k-1}) \dd x_{k-1}.
 \end{equation}
@@ -75,27 +78,11 @@ Conditioning everything on the past measurements $y_{1:k-1}$,
   &= \int \new{p(x_k \mid x_{k-1})}\, p(x_{k-1} \mid y_{1:k-1}) \dd x_{k-1},
   \end{aligned}\label{eq:pred}
 \end{equation}
-where the last step uses the Markov property $p(x_k \mid x_{k-1}, y_{1:k-1}) = p(x_k \mid x_{k-1})$. Notice that $p(x_{k-1} \mid y_{1:k-1})$ is the filtering distribution of the previous step, which makes the procedure recursive.
+where the last step uses the Markov property $p(x_k \mid x_{k-1}, y_{1:k-1}) = p(x_k \mid x_{k-1})$. Notice that $p(x_{k-1} \mid y_{1:k-1})$ is the filtering distribution of the previous step, which makes the procedure recursive. Therefore, starting from $p(x_0)$, at each time step $k$ we first calculate the prediction \eqref{eq:pred} and then the update \eqref{eq:bayes}.
 
-\subsection{Update}
-Bayes' rule gives
-\begin{equation}
-  p(x_k \mid y_k) = \frac{p(y_k \mid x_k)\, p(x_k)}{p(y_k)}.
-\end{equation}
-Conditioning each term also on the previous measurements, so that $p(x_k)$ becomes the prediction of the previous stage,
-\begin{equation}
-  p(x_k \mid \new{y_{1:k-1}}, y_k) = p(y_k \mid x_k, \new{y_{1:k-1}})\, p(x_k \mid \new{y_{1:k-1}})\, p(y_k \mid \new{y_{1:k-1}})^{-1}.
-\end{equation}
-By the conditional independence \eqref{eq:indcond}, $p(y_k \mid x_k, y_{1:k-1}) = p(y_k \mid x_k)$, and therefore
-\begin{equation}
-  p(x_k \mid y_{1:k}) \propto \new{p(y_k \mid x_k)}\, p(x_k \mid y_{1:k-1}). \label{eq:prop}
-\end{equation}
-The proportionality constant is fixed by normalization:
-\begin{align}
-  p(x_k \mid y_{1:k}) &= \frac{p(y_k \mid x_k)\, p(x_k \mid y_{1:k-1})}{p(y_k \mid y_{1:k-1})}, \label{eq:bayes}\\
-  p(y_k \mid y_{1:k-1}) &= \int p(y_k \mid x_k)\, p(x_k \mid y_{1:k-1}) \dd x_k. \label{eq:norm}
-\end{align}
-In general these integrals cannot be solved in closed form. The Kalman filter is the case in which they can.
+Equation \eqref{eq:pred} is a real prediction: it tells us where we expect the state to be at step $k$ before observing $y_k$. The update then uses it as the prior. If there are no new observations, we can repeat only this step to forecast future states.
+
+In general the integrals in \eqref{eq:norm} and \eqref{eq:pred} cannot be solved in closed form. The Kalman filter is the case in which they can.
 
 %=====================================================
 \section{The Kalman filter: linear Gaussian model}
@@ -106,7 +93,7 @@ The Kalman filter is the solution of the Bayesian filtering equations when the d
 \end{align}
 where $q_{k-1} \sim \Normal(0, Q_{k-1})$, $r_k \sim \Normal(0, R_k)$ and $x_0 \sim \Normal(m_0, P_0)$. Equivalently,
 \begin{align}
-  p(x_k \mid x_{k-1}) &= \Normal(x_k \mid A_{k-1}x_{k-1},\, Q_{k-1}), \\
+  p(x_k \mid x_{k-1}) &= \Normal(x_k \mid A_{k-1}x_{k-1},\, Q_{k-1}), \label{eq:dyn-gauss}\\
   p(y_k \mid x_k) &= \Normal(y_k \mid H_k x_k,\, R_k).
 \end{align}
 The matrices $A_{k-1}$, $H_k$, $Q_{k-1}$, $R_k$, $P_0$ and the vector $m_0$ are given. The covariances $Q_{k-1}$, $R_k$, $P_0$ are symmetric, and the dimensions are $A_{k-1} \in \R^{n\times n}$, $H_k \in \R^{m\times n}$, $Q_{k-1} \in \R^{n\times n}$, $R_k \in \R^{m\times m}$.
@@ -130,35 +117,49 @@ This is the marginal of a jointly Gaussian pair, and therefore it is Gaussian:
 so it is enough to compute its first two moments.
 
 \subsection{Mean}
+In Lecture 5 we found the law of total expectation,
+\begin{equation}
+  \E[Y] = \E_{\theta}\big[\E[Y \mid \theta]\big]. \label{eq:lte}
+\end{equation}
+In \eqref{eq:pred} we average over the previous state, so now $x_k$ takes the place of $Y$ and $x_{k-1}$ takes the place of $\theta$. Everything is conditioned on $y_{1:k-1}$, but once $x_{k-1}$ is known, $y_{1:k-1}$ gives no additional information about $x_k$ (the Markov property \eqref{eq:markov1}), so it can be dropped in the inner expectation. Using the mean of the dynamic model \eqref{eq:dyn-gauss},
 \begin{equation}
   \begin{aligned}
-  \E[x_k \mid y_{1:k-1}] &= \int \dd x_k\; x_k\, p(x_k \mid y_{1:k-1}) \\
-  &= \int \dd x_{k-1}\, \Normal(x_{k-1} \mid m_{k-1}, P_{k-1})\; \underbrace{\int \dd x_k\; x_k\, \Normal(x_k \mid A_{k-1}x_{k-1}, Q_{k-1})}_{\new{A_{k-1}x_{k-1}}} \\
-  &= \new{A_{k-1}}\int \dd x_{k-1}\; \new{x_{k-1}}\, \Normal(x_{k-1} \mid m_{k-1}, P_{k-1}) \\
-  &= A_{k-1} \new{m_{k-1}}.
+  \E[x_k \mid y_{1:k-1}] &= \E_{x_{k-1} \mid y_{1:k-1}}\big[\E[x_k \mid x_{k-1}]\big] \\
+  &= \E_{x_{k-1} \mid y_{1:k-1}}\big[\new{A_{k-1}x_{k-1}}\big] \\
+  &= \new{A_{k-1}}\,\E_{x_{k-1} \mid y_{1:k-1}}\big[x_{k-1}\big] \\
+  &= A_{k-1}\new{m_{k-1}}.
   \end{aligned}
 \end{equation}
 
 \subsection{Covariance}
-By definition,
+In Lecture 5 we found the law of total variance, which also holds when $Y$ is a vector,
 \begin{equation}
-  \Var(x_k \mid y_{1:k-1}) = \E\!\left[\big(x_k - \E[x_k \mid y_{1:k-1}]\big)\big(x_k - \E[x_k \mid y_{1:k-1}]\big)\T\right],
+  \Var(Y) = \E_{\theta}\big[\Var(Y \mid \theta)\big] + \Var_{\theta}\big(\E[Y \mid \theta]\big). \label{eq:ltv}
 \end{equation}
-with $\E[x_k \mid y_{1:k-1}] = A_{k-1}m_{k-1}$ from above. From the dynamic model $x_k = A_{k-1}x_{k-1} + q_{k-1}$ we obtain
-\begin{equation}
-  x_k - A_{k-1}m_{k-1} = \new{A_{k-1}(x_{k-1} - m_{k-1})} + q_{k-1}.
-\end{equation}
-We define the deviation $\Delta_{k-1} = x_{k-1} - m_{k-1}$. It has zero mean, and the following moments are needed:
-\begin{align}
-  \E\!\left[\Delta_{k-1}\Delta_{k-1}\T\right] &= P_{k-1}, \\
-  \E\!\left[\Delta_{k-1}q_{k-1}\T\right] &= \E[\Delta_{k-1}]\,\E[q_{k-1}]\T = 0 \quad\text{(independence, and } \E[q_{k-1}]=0\text{)}, \\
-  \E\!\left[q_{k-1}q_{k-1}\T\right] &= Q_{k-1}.
-\end{align}
-Expanding the product of the two factors and using these three results,
+Again, $x_k$ takes the place of $Y$ and $x_{k-1}$ takes the place of $\theta$. Using the mean and the covariance of the dynamic model \eqref{eq:dyn-gauss},
 \begin{equation}
   \begin{aligned}
-  \Pt_k &= A_{k-1}\E[\Delta_{k-1}\Delta_{k-1}\T]A_{k-1}\T + A_{k-1}\E[\Delta_{k-1}q_{k-1}\T] + \E[q_{k-1}\Delta_{k-1}\T]A_{k-1}\T + \E[q_{k-1}q_{k-1}\T] \\
-  &= A_{k-1}\new{P_{k-1}}A_{k-1}\T + \new{Q_{k-1}}.
+  \Var(x_k) &= \E_{x_{k-1}}\big[\Var(x_k \mid x_{k-1})\big] + \Var_{x_{k-1}}\big(\E[x_k \mid x_{k-1}]\big) \\
+  &= \E_{x_{k-1}}\big[\new{Q_{k-1}}\big] + \Var_{x_{k-1}}\big(\new{A_{k-1}x_{k-1}}\big).
+  \end{aligned}
+\end{equation}
+Now we condition everything on $y_{1:k-1}$. As for the mean, the terms inside do not change because of the Markov property, and only the distribution of $x_{k-1}$ does:
+\begin{equation}
+  \Var(x_k \mid \new{y_{1:k-1}}) = \E_{x_{k-1} \mid \new{y_{1:k-1}}}\big[Q_{k-1}\big] + \Var_{x_{k-1} \mid \new{y_{1:k-1}}}\big(A_{k-1}x_{k-1}\big).
+\end{equation}
+The first term is $Q_{k-1}$, because it does not depend on $x_{k-1}$. For the second term, notice that for a random vector $X$ and a matrix $A$,
+\begin{equation}
+  \begin{aligned}
+  \Var(AX) &= \E\!\left[\big(AX - \E[AX]\big)\big(AX - \E[AX]\big)\T\right] \\
+  &= \E\!\left[\new{A}\big(X - \E[X]\big)\big(X - \E[X]\big)\T \new{A\T}\right] \\
+  &= A \Var(X) A\T.
+  \end{aligned}\label{eq:varAX}
+\end{equation}
+Therefore,
+\begin{equation}
+  \begin{aligned}
+  \Pt_k = \Var(x_k \mid y_{1:k-1}) &= Q_{k-1} + A_{k-1}\Var(x_{k-1} \mid y_{1:k-1})A_{k-1}\T \\
+  &= Q_{k-1} + A_{k-1}\new{P_{k-1}}A_{k-1}\T.
   \end{aligned}
 \end{equation}
 (This is analogous to $\Var(\tilde y \mid y_{1:n}) = \Sigma + \Lambda_n$ in Lecture 5.)
@@ -170,46 +171,77 @@ Expanding the product of the two factors and using these three results,
 
 %=====================================================
 \section{Update step}
-Now we have the two Gaussian ingredients of \eqref{eq:prop}:
+Now we have the two Gaussian factors in the numerator of \eqref{eq:bayes}:
 \begin{align}
-  p(y_k \mid x_k) &= \Normal(y_k \mid H_k x_k, R_k), \\
-  p(x_k \mid y_{1:k-1}) &= \Normal\!\left(x_k \mid \mt_k, \Pt_k\right).
+  p(y_k \mid x_k) &= \Normal(y_k \mid H_k x_k, R_k), \label{eq:meas-gauss}\\
+  p(x_k \mid y_{1:k-1}) &= \Normal\!\left(x_k \mid \mt_k, \Pt_k\right). \label{eq:prior-gauss}
 \end{align}
 
 \subsection{Predictive distribution of the measurement (the normalization constant)}
 The denominator \eqref{eq:norm} is
 \begin{equation}
-  \begin{aligned}
-  p(y_k \mid y_{1:k-1}) &= \int p(y_k \mid x_k)\, p(x_k \mid y_{1:k-1}) \dd x_k = \int \Normal(y_k \mid H_k x_k, R_k)\, \Normal\!\left(x_k \mid \mt_k, \Pt_k\right) \dd x_k \\
-  &= \Normal(y_k \mid \new{H_k\mt_k}, \new{S_k}), \qquad S_k = H_k\Pt_k H_k\T + R_k.
-  \end{aligned}\label{eq:S}
+  p(y_k \mid y_{1:k-1}) = \int p(y_k \mid x_k)\, p(x_k \mid y_{1:k-1}) \dd x_k = \int \Normal(y_k \mid H_k x_k, R_k)\, \Normal\!\left(x_k \mid \mt_k, \Pt_k\right) \dd x_k.
 \end{equation}
-This follows from the same moment computation as in the prediction step, now applied to $y_k = H_k x_k + r_k$: the mean is $H_k\mt_k$, and the covariance is $H_k\Pt_k H_k\T + R_k$ because $r_k$ is independent of $x_k$. Since this term does not depend on $x_k$, the proportionality \eqref{eq:prop} is enough to find the posterior distribution of $x_k$.
+As in the prediction step, it is Gaussian and we only need its mean and its covariance. Now we average over $x_k$, so $y_k$ takes the place of $Y$ and $x_k$ takes the place of $\theta$.
 
-\subsection{Posterior distribution by completing the square}
-Both factors in \eqref{eq:prop} are Gaussian in $x_k$, so the posterior distribution is Gaussian and we can identify its mean and covariance by comparing exponents. Let $\mathcal{E}(x_k)$ be the exponent (minus two times the logarithm of the product, up to an additive constant),
+\lead{Mean.} By the law of total expectation \eqref{eq:lte} and the mean of the measurement model \eqref{eq:meas-gauss},
 \begin{equation}
-  \mathcal{E}(x_k) = (y_k - H_k x_k)\T R_k^{-1}(y_k - H_k x_k) + (x_k - \mt_k)\T \Pt_k^{-1}(x_k - \mt_k). \label{eq:E}
+  \E[y_k] = \E_{x_k}\big[\E[y_k \mid x_k]\big] = \E_{x_k}\big[\new{H_k x_k}\big].
 \end{equation}
-Expanding both quadratic forms (using the symmetry of $R_k^{-1}$ and $\Pt_k^{-1}$ to combine the two cross terms),
+Now we condition everything on $y_{1:k-1}$. Once $x_k$ is known, $y_{1:k-1}$ gives no additional information about $y_k$ (the conditional independence \eqref{eq:indcond}), so the term inside does not change:
+\begin{equation}
+  \E[y_k \mid \new{y_{1:k-1}}] = \E_{x_k \mid \new{y_{1:k-1}}}\big[H_k x_k\big] = H_k\,\E_{x_k \mid y_{1:k-1}}\big[x_k\big] = H_k\new{\mt_k}.
+\end{equation}
+
+\lead{Covariance.} By the law of total variance \eqref{eq:ltv},
 \begin{equation}
   \begin{aligned}
-  \mathcal{E}(x_k) &= y_k\T R_k^{-1}y_k - 2x_k\T H_k\T R_k^{-1}y_k + x_k\T H_k\T R_k^{-1}H_k x_k \\
-  &\quad + x_k\T \Pt_k^{-1}x_k - 2x_k\T \Pt_k^{-1}\mt_k + \mt_k\T \Pt_k^{-1}\mt_k.
+  \Var(y_k) &= \E_{x_k}\big[\Var(y_k \mid x_k)\big] + \Var_{x_k}\big(\E[y_k \mid x_k]\big) \\
+  &= \E_{x_k}\big[\new{R_k}\big] + \Var_{x_k}\big(\new{H_k x_k}\big).
   \end{aligned}
 \end{equation}
-The terms $y_k\T R_k^{-1}y_k$ and $\mt_k\T \Pt_k^{-1}\mt_k$ do not depend on $x_k$ and are absorbed into the constant. Grouping the rest,
+Conditioning everything on $y_{1:k-1}$ and using \eqref{eq:varAX} for the second term,
 \begin{equation}
-  \mathcal{E}(x_k) = x_k\T\!\new{\left(H_k\T R_k^{-1}H_k + \Pt_k^{-1}\right)}x_k - 2x_k\T\!\new{\left(H_k\T R_k^{-1}y_k + \Pt_k^{-1}\mt_k\right)} + \cdots \label{eq:E2}
+  \begin{aligned}
+  \Var(y_k \mid \new{y_{1:k-1}}) &= \E_{x_k \mid \new{y_{1:k-1}}}\big[R_k\big] + \Var_{x_k \mid \new{y_{1:k-1}}}\big(H_k x_k\big) \\
+  &= R_k + H_k\Var(x_k \mid y_{1:k-1})H_k\T \\
+  &= R_k + H_k\new{\Pt_k}H_k\T.
+  \end{aligned}
 \end{equation}
-For a posterior distribution $x_k \mid y_{1:k} \sim \Normal(x_k \mid m_k, P_k)$, the exponent has the form
+We call this covariance $S_k$. Therefore,
 \begin{equation}
-  (x_k - m_k)\T P_k^{-1}(x_k - m_k) = x_k\T P_k^{-1}x_k - 2x_k\T P_k^{-1}m_k + \cdots \label{eq:E3}
+  p(y_k \mid y_{1:k-1}) = \Normal(y_k \mid H_k\mt_k, S_k), \qquad S_k = H_k\Pt_k H_k\T + R_k. \label{eq:S}
 \end{equation}
-Matching the quadratic and linear terms of \eqref{eq:E2} and \eqref{eq:E3} gives
+Since this term does not depend on $x_k$, the numerator of \eqref{eq:bayes} is enough to find the posterior distribution of $x_k$.
+
+\subsection{Posterior distribution}
+Now we calculate the posterior distribution of the state, $p(x_k \mid y_{1:k})$, which is the filtering distribution we are looking for. Replacing \eqref{eq:meas-gauss} and \eqref{eq:prior-gauss} in the numerator of \eqref{eq:bayes},
+\begin{equation}
+  p(x_k \mid y_{1:k}) \propto \Normal(y_k \mid H_k x_k, R_k)\, \Normal\!\left(x_k \mid \mt_k, \Pt_k\right). \label{eq:post-prod}
+\end{equation}
+Both factors are Gaussian in $x_k$, so the posterior distribution is also Gaussian,
+\begin{equation}
+  p(x_k \mid y_{1:k}) = \Normal(x_k \mid m_k, P_k), \label{eq:post-gauss}
+\end{equation}
+and what we have to calculate is its mean $m_k$ and its covariance $P_k$.
+
+In Lecture 5 we already solved this problem. For the linear Gaussian system $y = Wz + b + \varepsilon$, with $p(y \mid z) = \Normal(y \mid Wz + b, \Sigma_y)$ and prior $p(z) = \Normal(z \mid \mu_z, \Sigma_z)$, equation (7.10) of Lecture 5 with only one observation $y$ gives
+\begin{equation}
+  \Sigma_{z|y}^{-1} = W\T \Sigma_y^{-1} W + \Sigma_z^{-1}
+  \qquad\text{and}\qquad
+  \mu_{z|y} = \Sigma_{z|y}\left(W\T \Sigma_y^{-1}(y - b) + \Sigma_z^{-1}\mu_z\right). \label{eq:lgs}
+\end{equation}
+Here we also have only one new observation, $y_k$. Comparing with \eqref{eq:post-prod} and \eqref{eq:post-gauss},
+\begin{equation}
+  \begin{gathered}
+  z = x_k, \qquad W = H_k, \qquad b = 0, \qquad \Sigma_y = R_k, \qquad \mu_z = \mt_k, \qquad \Sigma_z = \Pt_k, \\
+  \mu_{z|y} = m_k, \qquad \Sigma_{z|y} = P_k.
+  \end{gathered}
+\end{equation}
+Replacing these in \eqref{eq:lgs},
 \begin{align}
-  P_k^{-1} &= \new{H_k\T R_k^{-1}H_k + \Pt_k^{-1}}, \\
-  m_k &= \new{P_k}\!\left(H_k\T R_k^{-1}y_k + \Pt_k^{-1}\mt_k\right), \label{eq:m39}\\
+  P_k^{-1} &= H_k\T R_k^{-1}H_k + \Pt_k^{-1}, \\
+  m_k &= P_k\!\left(H_k\T R_k^{-1}y_k + \Pt_k^{-1}\mt_k\right), \label{eq:m39}\\
   P_k &= \left(H_k\T R_k^{-1}H_k + \Pt_k^{-1}\right)^{\new{-1}}. \label{eq:P40}
 \end{align}
 These are already the update equations, but written in a form that requires inverting $n\times n$ matrices. The next two subsections rewrite them in the usual form with the Kalman gain.
@@ -301,7 +333,7 @@ Starting from the prior mean $m_0$ and covariance $P_0$, for $k = 1, 2, \dots$:
 Here $\mt_k$, $\Pt_k$ are the predicted mean and covariance, $v_k$ is the innovation, $S_k$ its covariance and $K_k$ the Kalman gain.
 
 %=====================================================
-\section{Inference and forecasting}
+\section{Inference and forecasting}\label{sec:forecasting}
 \lead{Inference of the true level.} The filtering distribution gives the state estimate together with its uncertainty,
 \begin{equation}
   x_k \mid y_{1:k} \sim \Normal(x_k \mid m_k, P_k).
@@ -315,18 +347,18 @@ For a scalar measurement, a $90\%$ forecast interval is $H_k\mt_k \pm 1.645\sqrt
 
 \begin{homework}{5}
 The file \texttt{data.csv} has measurements $y_1, \dots, y_T$, $T = 60$. Use the linear Gaussian model
-\[
+\begin{equation}
 x_k = A_{k-1}x_{k-1} + q_{k-1}, \qquad y_k = H_kx_k + r_k,
-\]
+\end{equation}
 with $q_{k-1} \sim \Normal(0, Q_{k-1})$, $r_k \sim \Normal(0, R_k)$ and $x_0 \sim \Normal(m_0, P_0)$. The state is $x_k = (\ell_k, \beta_k)\T \in \R^2$ and the measurement $y_k \in \R$. For all $k$,
-\[
+\begin{equation}
 A = \begin{pmatrix}1 & 1\\ 0 & 1\end{pmatrix},\quad
 H = \begin{pmatrix}1 & 0\end{pmatrix},\quad
 Q = \begin{pmatrix}0.25 & 0\\ 0 & 0.04\end{pmatrix},\quad
 R = 4,\quad
 m_0 = \begin{pmatrix}0\\ 1\end{pmatrix},\quad
 P_0 = \begin{pmatrix}4 & 0\\ 0 & 1\end{pmatrix}.
-\]
+\end{equation}
 \begin{enumerate}[label=(\arabic*)]
 \item Write the two scalar equations contained in $x_k = A_{k-1}x_{k-1} + q_{k-1}$. What does each one say about $\ell_k$ and $\beta_k$? Why is $H_k = (1\ \ 0)$?
 \item Using $y_1$ from the data, compute by hand $\mt_1$, $\Pt_1$, $v_1$, $S_1$, $K_1$, $m_1$ and $P_1$.
@@ -340,25 +372,25 @@ P_0 = \begin{pmatrix}4 & 0\\ 0 & 1\end{pmatrix}.
 \soln
 \begin{enumerate}[label=(\arabic*)]
 \item Writing $q_{k-1} = (q^{\ell}_{k-1}, q^{\beta}_{k-1})\T$,
-\[
+\begin{equation}
 \ell_k = \ell_{k-1} + \new{\beta_{k-1}} + q^{\ell}_{k-1}, \qquad
 \beta_k = \beta_{k-1} + q^{\beta}_{k-1}.
-\]
+\end{equation}
 The level $\ell_k$ moves by the current slope $\beta_{k-1}$ each step, plus noise. The slope $\beta_k$ is a random walk: it stays roughly constant but can drift slowly. This is the \emph{local linear trend} model. $H_k = (1\ \ 0)$ because we only measure the level, with noise: $y_k = \ell_k + r_k$. The slope is never observed directly; the filter infers it from how the level changes.
 
 \item Prediction, from $m_0$ and $P_0$:
-\begin{align*}
+\begin{align}
 \mt_1 &= Am_0 = \begin{pmatrix}0 + 1\\ 1\end{pmatrix} = \new{\begin{pmatrix}1\\ 1\end{pmatrix}},\\
 \Pt_1 &= AP_0A\T + Q = \begin{pmatrix}5 & 1\\ 1 & 1\end{pmatrix} + \begin{pmatrix}0.25 & 0\\ 0 & 0.04\end{pmatrix} = \new{\begin{pmatrix}5.25 & 1\\ 1 & 1.04\end{pmatrix}}.
-\end{align*}
+\end{align}
 Update, with $y_1 = -0.02$:
-\begin{align*}
+\begin{align}
 v_1 &= y_1 - H\mt_1 = -0.02 - 1 = \new{-1.02},\\
 S_1 &= H\Pt_1H\T + R = 5.25 + 4 = \new{9.25},\\
 K_1 &= \Pt_1H\T S_1^{-1} = \frac{1}{9.25}\begin{pmatrix}5.25\\ 1\end{pmatrix} = \new{\begin{pmatrix}0.5676\\ 0.1081\end{pmatrix}},\\
 m_1 &= \mt_1 + K_1v_1 = \begin{pmatrix}1 - 0.5789\\ 1 - 0.1103\end{pmatrix} = \new{\begin{pmatrix}0.4211\\ 0.8897\end{pmatrix}},\\
 P_1 &= \Pt_1 - K_1S_1K_1\T = \begin{pmatrix}5.25 - \frac{5.25^2}{9.25} & 1 - \frac{5.25}{9.25}\\[2pt] 1 - \frac{5.25}{9.25} & 1.04 - \frac{1}{9.25}\end{pmatrix} = \new{\begin{pmatrix}2.2703 & 0.4324\\ 0.4324 & 0.9319\end{pmatrix}}.
-\end{align*}
+\end{align}
 The first measurement pulls the level from $1$ down to $0.42$ and cuts its variance from $5.25$ to $2.27$.
 
 \item A direct translation of the prediction and update equations:
